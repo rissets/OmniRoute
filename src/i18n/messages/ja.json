@@ -2108,7 +2108,9 @@
       "tierAffinity": "ティア適合度",
       "specificityMatch": "特異性",
       "contextAffinity": "コンテキスト",
-      "resetWindowAffinity": "リセットウィンドウ"
+      "resetWindowAffinity": "リセットウィンドウ",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "クォータ {value}",
     "comboHealthLatencyValue": "レイテンシ {value}ms",

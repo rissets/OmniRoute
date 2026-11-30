@@ -18,12 +18,14 @@ export function normalizeBasePath(value?: string | null): string {
  * Deploy basePath as seen by the client bundle.
  * Set via next.config `env.NEXT_PUBLIC_OMNIROUTE_BASE_PATH` from `OMNIROUTE_BASE_PATH`.
  */
-export function getDeployBasePath(
-  env: NodeJS.ProcessEnv = typeof process !== "undefined" ? process.env : ({} as NodeJS.ProcessEnv)
-): string {
-  return normalizeBasePath(
-    env.NEXT_PUBLIC_OMNIROUTE_BASE_PATH || env.OMNIROUTE_BASE_PATH || ""
-  );
+export function getDeployBasePath(env?: NodeJS.ProcessEnv): string {
+  if (env) {
+    return normalizeBasePath(env.NEXT_PUBLIC_OMNIROUTE_BASE_PATH || env.OMNIROUTE_BASE_PATH || "");
+  }
+  // Literal access required so Next.js webpack DefinePlugin inlines NEXT_PUBLIC_* into client bundles.
+  const publicBasePath = process.env.NEXT_PUBLIC_OMNIROUTE_BASE_PATH;
+  const serverBasePath = typeof process !== "undefined" ? process.env.OMNIROUTE_BASE_PATH : "";
+  return normalizeBasePath(publicBasePath || serverBasePath || "");
 }
 
 /**
@@ -53,8 +55,7 @@ export function withBasePath(
   // Absolute URL — only rewrite same-origin
   try {
     const baseOrigin =
-      origin ||
-      (typeof window !== "undefined" ? window.location.origin : "http://localhost");
+      origin || (typeof window !== "undefined" ? window.location.origin : "http://localhost");
     const url = new URL(input, baseOrigin);
     const currentOrigin = new URL(baseOrigin).origin;
     if (url.origin !== currentOrigin) return input;

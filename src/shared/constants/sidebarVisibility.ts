@@ -14,6 +14,37 @@ import type {
   SidebarPresetDefinition,
 } from "./sidebarVisibility/types";
 
+export const ROUTER_ONLY_ALLOWED_SIDEBAR_ITEM_IDS: ReadonlySet<SidebarItemId> =
+  new Set<SidebarItemId>([
+    "home",
+    "providers",
+    "model-catalog",
+    "combos",
+    "combos-live",
+    // Costs & analytics: overview, usage analytics, combo health.
+    "costs",
+    "costs-pricing",
+    "analytics",
+    "analytics-combo-health",
+    // Monitoring: request logs, audit log, system health.
+    "logs",
+    "logs-proxy",
+    "logs-console",
+    "audit",
+    "health",
+    "proxy",
+    "settings-general",
+    "settings-appearance",
+    "settings-routing",
+    "settings-resilience",
+    "settings-security",
+    "settings-sidebar",
+  ]);
+
+export function isRouterOnlySidebarItemAllowed(itemId: string): boolean {
+  return ROUTER_ONLY_ALLOWED_SIDEBAR_ITEM_IDS.has(itemId as SidebarItemId);
+}
+
 /**
  * Decide whether a sidebar item should be shown given a resolved feature-flag
  * map. Items without `featureFlagKey` are always visible. Fails OPEN when the

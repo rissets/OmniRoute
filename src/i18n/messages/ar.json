@@ -2108,7 +2108,9 @@
       "tierAffinity": "ملاءمة الفئة",
       "specificityMatch": "التحديد",
       "contextAffinity": "السياق",
-      "resetWindowAffinity": "نافذة إعادة الضبط"
+      "resetWindowAffinity": "نافذة إعادة الضبط",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "الحصة {value}",
     "comboHealthLatencyValue": "زمن الاستجابة {value}ms",

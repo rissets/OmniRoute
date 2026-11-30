@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { runAuthzPipeline } from "./server/authz/pipeline";
 import { headlessGateResponse } from "./lib/system/headless";
+import { routerOnlyGateResponse } from "./lib/system/routerOnlyGate";
 
 // #10627: the proxy runs in its own Next.js runtime and never executes
 // instrumentation-node.ts's startup warm-ups, so its FIRST request used to
@@ -27,6 +28,8 @@ export async function proxy(request: NextRequest) {
   // src/lib/system/headless.ts and docs/guides/HEADLESS.md.
   const headlessResponse = headlessGateResponse(request.nextUrl.pathname);
   if (headlessResponse) return headlessResponse;
+  const routerGateResponse = routerOnlyGateResponse(request.nextUrl.pathname);
+  if (routerGateResponse) return routerGateResponse;
   return runAuthzPipeline(request, { enforce: true });
 }
 
@@ -41,6 +44,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/a2a",
+    "/a2a/:path*",
     "/dashboard/:path*",
     "/home",
     "/home/:path*",

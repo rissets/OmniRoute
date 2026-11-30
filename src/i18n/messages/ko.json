@@ -2108,7 +2108,9 @@
       "tierAffinity": "티어 적합도",
       "specificityMatch": "특이성",
       "contextAffinity": "컨텍스트",
-      "resetWindowAffinity": "재설정 주기"
+      "resetWindowAffinity": "재설정 주기",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "할당량 {value}",
     "comboHealthLatencyValue": "지연 시간 {value}ms",

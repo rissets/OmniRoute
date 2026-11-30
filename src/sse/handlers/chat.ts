@@ -1,4 +1,3 @@
-import { recordGovernedFailure } from "@/lib/bpbatam/context";
 import { hasQoderCallerTools } from "@omniroute/open-sse/services/qoderCapabilities";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { randomUUID } from "crypto";
@@ -2224,7 +2223,6 @@ async function handleSingleModelChat(
       }
       const { result, tlsFingerprintUsed, wasProviderProbe } = execution;
       if (!result.success) {
-        recordGovernedFailure();
         releaseOAuthSession();
       }
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))

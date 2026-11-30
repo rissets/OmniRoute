@@ -1,9 +1,9 @@
 /**
  * pricingSync.ts — External pricing sync engine.
  *
- * Fetches pricing data from external sources (LiteLLM) and stores it
- * in a separate namespace (`pricing_synced`) so user overrides are
- * never touched.
+ * Fetches pricing data from external sources (LiteLLM, Gateway BP) and stores
+ * it in a separate namespace (`pricing_synced`) so user overrides are never
+ * touched.
  *
  * Resolution order: user overrides > synced external > hardcoded defaults
  *
@@ -83,13 +83,13 @@ interface SyncResult {
 
 // ─── Configuration ───────────────────────────────────────
 
-const SUPPORTED_SOURCES = ["litellm"] as const;
+const SUPPORTED_SOURCES = ["litellm", "gateway_bp"] as const;
 type SupportedSource = (typeof SUPPORTED_SOURCES)[number];
 
 const parsedInterval = parseInt(process.env.PRICING_SYNC_INTERVAL || "86400", 10);
 const SYNC_INTERVAL_MS =
   Number.isFinite(parsedInterval) && parsedInterval > 0 ? parsedInterval * 1000 : 86400 * 1000;
-const SYNC_SOURCES = (process.env.PRICING_SYNC_SOURCES || "litellm")
+const SYNC_SOURCES = (process.env.PRICING_SYNC_SOURCES || "litellm,gateway_bp")
   .split(",")
   .map((s) => s.trim())
   .filter((s): s is SupportedSource => SUPPORTED_SOURCES.includes(s as SupportedSource));
@@ -142,6 +142,31 @@ let syncTimer: ReturnType<typeof setInterval> | null = null;
 let lastSyncTime: string | null = null;
 let lastSyncModelCount = 0;
 let activeSyncIntervalMs = SYNC_INTERVAL_MS;
+
+// Gateway BP tariffs are the same numbers the ledger bills with, so a stale
+// cached copy would show the operator a different price than the one charged.
+// Keep them fresh cheaply: re-pull at most once per window per process.
+const GATEWAY_BP_PRICING_REFRESH_MS = Math.max(
+  60_000,
+  parseInt(process.env.PRICING_SYNC_GATEWAY_BP_REFRESH_MS || "300000", 10) || 300_000
+);
+let gatewayBpPricingFreshUntil = 0;
+let gatewayBpPricingRefresh: Promise<boolean> | undefined;
+
+export async function ensureGatewayBpPricingFresh(): Promise<boolean> {
+  if (gatewayBpPricingRefresh) return gatewayBpPricingRefresh;
+  if (Date.now() < gatewayBpPricingFreshUntil) return true;
+  gatewayBpPricingRefresh = syncPricingFromSources({ sources: ["gateway_bp"] })
+    .then((result) => {
+      gatewayBpPricingFreshUntil =
+        Date.now() + (result.success ? GATEWAY_BP_PRICING_REFRESH_MS : 15_000);
+      return result.success;
+    })
+    .finally(() => {
+      gatewayBpPricingRefresh = undefined;
+    });
+  return gatewayBpPricingRefresh;
+}
 
 // ─── Core: Fetch + Transform ─────────────────────────────
 
@@ -241,6 +266,71 @@ export function transformToOmniRoute(raw: Record<string, LiteLLMModelInfo>): Pri
   return result;
 }
 
+interface GatewayBpModelPrice {
+  model_id: string;
+  provider_profile_id: string | null;
+  input_nano_usd_per_1m: number;
+  output_nano_usd_per_1m: number;
+  cache_read_nano_usd_per_1m: number;
+  active?: boolean;
+}
+
+/**
+ * Strip the `no-think/` and `<profile>/` prefixes Gateway BP uses on model ids
+ * so a synced id (e.g. `hellodigi/claude-fable-5.2`) keys the bare model too.
+ */
+function bareModelAlias(modelId: string): string {
+  let clean = modelId.trim();
+  if (clean.startsWith("no-think/")) clean = clean.slice("no-think/".length);
+  const slashIdx = clean.indexOf("/");
+  return slashIdx >= 0 ? clean.slice(slashIdx + 1) : clean;
+}
+
+/**
+ * Fetch operator tariffs from Gateway BP (`/billing/model-prices`, itself synced
+ * from Provider Sync tenant-sync) → OmniRoute PricingByProvider format.
+ *
+ * Conversion: nano-USD per 1M tokens ÷ 1e9 → USD per 1M tokens.
+ */
+async function fetchGatewayBpPricing(): Promise<PricingByProvider | null> {
+  const { getGatewayBpConfig, fetchGatewayBpJson } = await import("./gatewayBp/oidcClient");
+  const cfg = getGatewayBpConfig();
+  if (!cfg) return null;
+
+  const { status, data } = await fetchGatewayBpJson(cfg, "/api/bpbatam/billing/model-prices");
+  if (status !== 200) {
+    throw new Error(`Gateway BP model prices unavailable (HTTP ${status})`);
+  }
+
+  const models = toRecord(data).models;
+  if (!Array.isArray(models)) throw new Error("Invalid Gateway BP model prices response");
+
+  const usdPerM = (nano: number) => Math.round((nano / 1e9) * 1e6) / 1e6;
+  const result: PricingByProvider = {};
+
+  for (const rawItem of models as GatewayBpModelPrice[]) {
+    if (!rawItem || typeof rawItem.model_id !== "string") continue;
+    if (rawItem.active === false) continue;
+    const inputNano = Number(rawItem.input_nano_usd_per_1m) || 0;
+    const outputNano = Number(rawItem.output_nano_usd_per_1m) || 0;
+    if (inputNano === 0 && outputNano === 0) continue;
+
+    const entry: PricingEntry = { input: usdPerM(inputNano), output: usdPerM(outputNano) };
+    const cacheNano = Number(rawItem.cache_read_nano_usd_per_1m) || 0;
+    if (cacheNano > 0) entry.cached = usdPerM(cacheNano);
+
+    const provider = (rawItem.provider_profile_id || "").trim().toLowerCase() || "default";
+    if (!result[provider]) result[provider] = {};
+    result[provider][rawItem.model_id] = entry;
+    // Bare alias: the synced id and the id models actually request differ by
+    // prefix (`hellodigi/claude-fable-5.2` vs `claude-fable-5.2`).
+    const bare = bareModelAlias(rawItem.model_id);
+    if (bare) result[provider][bare] = entry;
+  }
+
+  return result;
+}
+
 // ─── DB: Synced pricing namespace ────────────────────────
 
 function toRecord(value: unknown): Record<string, unknown> {
@@ -270,7 +360,11 @@ export function getSyncedPricing(): PricingByProvider {
 
   const db = getDbInstance();
   const rows = db
-    .prepare("SELECT key, value FROM key_value WHERE namespace = 'pricing_synced'")
+    .prepare(
+      `SELECT key, value FROM key_value
+              WHERE namespace IN ('pricing_synced', 'pricing_synced_gateway_bp')
+              ORDER BY namespace`
+    )
     .all();
   const synced: PricingByProvider = {};
   for (const row of rows) {
@@ -279,10 +373,14 @@ export function getSyncedPricing(): PricingByProvider {
     const rawValue = typeof record.value === "string" ? record.value : null;
     if (!key || rawValue === null) continue;
     try {
-      synced[key] = JSON.parse(rawValue) as PricingModels;
+      synced[key] = { ...synced[key], ...(JSON.parse(rawValue) as PricingModels) };
     } catch {
       console.warn(`[PRICING_SYNC] Corrupted data for provider "${key}", skipping`);
     }
+  }
+  // The tenant ledger can still use the old profile ID after the router prefix changes.
+  if (Object.hasOwn(synced, "hellodigi")) {
+    synced.digipod = { ...synced.hellodigi, ...synced.digipod };
   }
   pricingMemo = synced;
   pricingMemoVersion = currentVersion;
@@ -292,16 +390,14 @@ export function getSyncedPricing(): PricingByProvider {
 /**
  * Save synced pricing to `pricing_synced` namespace (full replace).
  */
-export function saveSyncedPricing(data: PricingByProvider): void {
+export function saveSyncedPricing(data: PricingByProvider, namespace = "pricing_synced"): void {
   const db = getDbInstance();
-  const del = db.prepare("DELETE FROM key_value WHERE namespace = 'pricing_synced'");
-  const insert = db.prepare(
-    "INSERT INTO key_value (namespace, key, value) VALUES ('pricing_synced', ?, ?)"
-  );
+  const del = db.prepare("DELETE FROM key_value WHERE namespace = ?");
+  const insert = db.prepare("INSERT INTO key_value (namespace, key, value) VALUES (?, ?, ?)");
   const tx = db.transaction(() => {
-    del.run();
+    del.run(namespace);
     for (const [provider, models] of Object.entries(data)) {
-      insert.run(provider, JSON.stringify(models));
+      insert.run(namespace, provider, JSON.stringify(models));
     }
   });
   tx();
@@ -314,7 +410,9 @@ export function saveSyncedPricing(data: PricingByProvider): void {
  */
 export function clearSyncedPricing(): void {
   const db = getDbInstance();
-  db.prepare("DELETE FROM key_value WHERE namespace = 'pricing_synced'").run();
+  db.prepare(
+    "DELETE FROM key_value WHERE namespace IN ('pricing_synced', 'pricing_synced_gateway_bp')"
+  ).run();
   backupDbFile("pre-write");
   invalidateDbCache("pricing");
 }
@@ -397,17 +495,13 @@ export async function syncPricingFromSources(opts?: {
   }
 
   try {
-    const aggregated: PricingByProvider = {};
-
-    for (const source of validSources) {
-      if (source === "litellm") {
-        const raw = await fetchLiteLLMPricing();
-        const transformed = transformToOmniRoute(raw);
-        for (const [provider, models] of Object.entries(transformed)) {
-          if (!aggregated[provider]) aggregated[provider] = {};
-          Object.assign(aggregated[provider], models);
-        }
-      }
+    const litellm = validSources.includes("litellm")
+      ? transformToOmniRoute(await fetchLiteLLMPricing())
+      : null;
+    const gatewayBp = validSources.includes("gateway_bp") ? await fetchGatewayBpPricing() : null;
+    const aggregated: PricingByProvider = { ...litellm };
+    for (const [provider, models] of Object.entries(gatewayBp ?? {})) {
+      aggregated[provider] = { ...aggregated[provider], ...models };
     }
 
     const modelCount = Object.values(aggregated).reduce(
@@ -417,7 +511,10 @@ export async function syncPricingFromSources(opts?: {
     const providerCount = Object.keys(aggregated).length;
 
     if (!dryRun) {
-      saveSyncedPricing(aggregated);
+      if (litellm) saveSyncedPricing(litellm);
+      if (gatewayBp) {
+        saveSyncedPricing(gatewayBp, "pricing_synced_gateway_bp");
+      }
       lastSyncTime = new Date().toISOString();
       lastSyncModelCount = modelCount;
       writePersistedSyncStatus(lastSyncTime, modelCount);

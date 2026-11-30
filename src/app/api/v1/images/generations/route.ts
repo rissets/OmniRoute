@@ -1,4 +1,3 @@
-import { governedInference } from "@/lib/bpbatam/inference";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
@@ -478,6 +477,6 @@ function dispatchPOST(request: Request, context?: unknown) {
   return guardedPost(request, context);
 }
 
-export async function POST(request: Request) {
-  return governedInference(request, dispatchPOST);
+export async function POST(request: Request, context?: unknown) {
+  return dispatchPOST(request, context);
 }

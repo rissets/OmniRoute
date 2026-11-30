@@ -2045,6 +2045,37 @@ async function buildUnifiedModelsResponseCore(
     // Filter by API key permissions if requested
     const apiKey = extractApiKey(request);
     let finalModels = models;
+    // ?configuredOnly also scopes the listing to providers this deployment actually
+    // has: the registry advertises every known provider and no-auth specialty
+    // providers (AI Horde images, …) regardless of connections, so without this the
+    // Models page lists hundreds of models that can never route here.
+    if (new URL(request.url).searchParams.get("configuredOnly") === "true") {
+      const configuredProviders = new Set<string>();
+      for (const conn of connections) {
+        if (typeof conn.provider !== "string") continue;
+        const alias = providerIdToAlias[conn.provider];
+        configuredProviders.add(conn.provider);
+        if (alias) configuredProviders.add(alias);
+      }
+      for (const node of providerNodes) {
+        // A provider node is only configured when a connection points at it.
+        if (!configuredProviders.has(node.id)) continue;
+        if (node.type) configuredProviders.add(node.type);
+        const prefix = providerIdToPrefix[node.id];
+        if (prefix) configuredProviders.add(prefix);
+      }
+      finalModels = models.filter((model: any) => {
+        if (model.owned_by === "combo") return true;
+        const ownedBy = typeof model.owned_by === "string" ? model.owned_by : null;
+        if (!ownedBy) return false;
+        const canonical = resolveCanonicalProviderId(ownedBy);
+        return (
+          configuredProviders.has(ownedBy) ||
+          configuredProviders.has(canonical) ||
+          configuredProviders.has(providerIdToAlias[canonical] || canonical)
+        );
+      });
+    }
     if (apiKey) {
       const apiKeyPermissions = await import("@/lib/db/apiKeys");
       const { filterCatalogModelsForKey } = await import("./catalogKeyFilter");

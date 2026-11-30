@@ -5,6 +5,7 @@ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/medi
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { normalizeBasePath } from "@/shared/utils/basePath";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { getBestVisionModel, getFallbackModels, recordLatency } from "./visionBridgeRouter";
 import { combineCredentialChecks } from "./visionBridgeKeyScope";
@@ -105,7 +106,8 @@ export function resolveVisionBridgeBaseUrl(model?: string): string {
     const provider = model.split("/")[0].toLowerCase();
     if (provider !== "openai" && provider !== "anthropic") {
       const { port } = getRuntimePorts();
-      return `http://localhost:${port}/v1`;
+      const basePath = normalizeBasePath(process.env.OMNIROUTE_BASE_PATH);
+      return `http://localhost:${port}${basePath}/v1`;
     }
   }
 
@@ -781,8 +783,9 @@ async function callVisionModelSingle(
       // VISION_BRIDGE_BASE_URL so the vision-bridge call can be routed through
       // OmniRoute itself or any other OpenAI-compatible endpoint instead of
       // hardcoded api.openai.com.
+      const basePath = normalizeBasePath(process.env.OMNIROUTE_BASE_PATH);
       const baseUrl = routeThroughOmniRoute
-        ? `http://localhost:${getRuntimePorts().port}/v1`
+        ? `http://localhost:${getRuntimePorts().port}${basePath}/v1`
         : resolveVisionBridgeBaseUrl(config.model);
 
       // When routing through the OmniRoute self-loop (non-standard provider),

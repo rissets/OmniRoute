@@ -2108,7 +2108,9 @@
       "tierAffinity": "ٹیئر فٹ",
       "specificityMatch": "خصوصیت",
       "contextAffinity": "سیاق و سباق",
-      "resetWindowAffinity": "ری سیٹ ونڈو"
+      "resetWindowAffinity": "ری سیٹ ونڈو",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "کوٹہ {value}",
     "comboHealthLatencyValue": "لیٹنسی {value}ms",

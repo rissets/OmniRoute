@@ -2108,7 +2108,9 @@
       "tierAffinity": "Līmeņa atbilstība",
       "specificityMatch": "Specifiskā atbilstība",
       "contextAffinity": "Konteksta atbilstība",
-      "resetWindowAffinity": "Atiestatīšanas intervāls"
+      "resetWindowAffinity": "Atiestatīšanas intervāls",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Aizkave {value}ms",

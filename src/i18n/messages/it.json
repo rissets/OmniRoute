@@ -2108,7 +2108,9 @@
       "tierAffinity": "Idoneità al tier",
       "specificityMatch": "Specificità",
       "contextAffinity": "Contesto",
-      "resetWindowAffinity": "Finestra di ripristino"
+      "resetWindowAffinity": "Finestra di ripristino",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Quota {value}",
     "comboHealthLatencyValue": "Latenza {value}ms",

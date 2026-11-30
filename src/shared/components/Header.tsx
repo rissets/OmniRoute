@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { SidebarTrigger, useSidebar } from "@omniroute/ui-kit/sidebar";
 
@@ -281,9 +282,9 @@ export default function Header({ onOpenCommandPalette }: HeaderProps) {
         )}
       </div>
       <div className="ms-auto flex items-center gap-2">
-        <a href="/dashboard/help" className="hidden md:block text-sm font-semibold text-primary">
+        <Link href="/dashboard/help" className="hidden md:block text-sm font-semibold text-primary">
           BP Batam · AI Gateway
-        </a>
+        </Link>
         {onOpenCommandPalette && (
           <Button
             variant="outline"

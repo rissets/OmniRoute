@@ -4,7 +4,10 @@ import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { isCliTokenAuthValid } from "@/lib/middleware/cliTokenAuth";
 import { evaluateAccessTokenAuth } from "@/server/authz/accessTokenAuth";
-import { isTrustedLoopbackInternalServiceRequest } from "@/lib/api/internalServiceAuth";
+import {
+  isManagementBearerTokenRequest,
+  isTrustedLoopbackInternalServiceRequest,
+} from "@/lib/api/internalServiceAuth";
 import { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_AUTH_LABEL } from "@/server/authz/headers";
 import {
   MANAGE_SCOPE,
@@ -65,6 +68,10 @@ export async function requireManagementAuth(
   }
 
   if (isTrustedLoopbackInternalServiceRequest(request)) {
+    return null;
+  }
+
+  if (isManagementBearerTokenRequest(request)) {
     return null;
   }
 

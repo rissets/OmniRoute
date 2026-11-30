@@ -1,4 +1,3 @@
-import { bridgeIdentity, bridgeRoles } from "../../../lib/bpbatam/auth";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isModelSyncInternalRequest } from "../../../shared/services/modelSyncScheduler";
 import { isAuthRequired, isDashboardSessionAuthenticated } from "../../../shared/utils/apiAuth";
@@ -12,7 +11,10 @@ import {
   MCP_CONNECT_SCOPE,
 } from "../../../shared/constants/managementScopes";
 import { evaluateAccessTokenAuth } from "../accessTokenAuth";
-import { isInternalServiceRequest } from "../../../lib/api/internalServiceAuth";
+import {
+  isInternalServiceRequest,
+  isManagementBearerTokenRequest,
+} from "../../../lib/api/internalServiceAuth";
 import {
   VIDEO_BRIDGE_BROKER_PATH,
   VIDEO_BRIDGE_DRILLDOWN_PATH,
@@ -72,13 +74,6 @@ export const managementPolicy: RoutePolicy = {
   routeClass: "MANAGEMENT",
   async evaluate(ctx: PolicyContext): Promise<AuthOutcome> {
     const path = ctx.classification.normalizedPath;
-    // A bridge JWT is valid only within its narrow namespace, never management/finance APIs.
-    if (path.startsWith("/api/bpbatam/")) {
-      const identity = await bridgeIdentity(ctx.request as Request);
-      return identity && bridgeRoles(identity).length
-        ? allow({ kind: "management_key", id: identity.sub!, label: "bpbatam-scoped-service" })
-        : reject(401, "AUTH_REQUIRED", "Bridge authentication required");
-    }
 
     // Codex Responses-over-WS bridge: honor the per-process bridge secret before
     // the loopback/auth gates so the proxy's internal calls aren't 401'd (which
@@ -210,6 +205,14 @@ export const managementPolicy: RoutePolicy = {
         kind: "management_key",
         id: drilldown ? "video-bridge-drilldown" : "video-bridge-broker",
         label: drilldown ? "internal-video-bridge-drilldown" : "internal-video-bridge-broker",
+      });
+    }
+
+    if (isManagementBearerTokenRequest(ctx.request as unknown as Request)) {
+      return allow({
+        kind: "management_key",
+        id: "management-token",
+        label: "management-bearer-token",
       });
     }
 

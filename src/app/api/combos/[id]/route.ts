@@ -16,6 +16,11 @@ import { comboErrorResponse } from "@/lib/api/comboErrorResponse";
 import { ComboInvariantError } from "@/lib/combos/invariants";
 import { buildComboNameCollisionWarning } from "@/lib/combos/modelNameCollision";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
+import {
+  resolveHellodigiPrefixesFromDb,
+  validateComboPoolHomogeneity,
+} from "@/lib/combos/poolHomogeneity";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 // Minimal shape for the fields we read off a combo row in this route.
 // `getComboById` returns a structurally `JsonRecord`-typed object, so we
@@ -214,6 +219,10 @@ export async function PUT(request, { params }) {
 
     // Validate nested combo DAG (no circular references, max depth)
     if (body.models) {
+      const poolCheck = validateComboPoolHomogeneity(body.models, resolveHellodigiPrefixesFromDb());
+      if (!poolCheck.valid) {
+        return NextResponse.json({ error: poolCheck.error, code: poolCheck.code }, { status: 400 });
+      }
       // Update the combo in the list temporarily for validation
       const updatedCombos = allCombos.map((c) => (c.id === id ? { ...c, ...body } : c));
       if (comboName) {
@@ -302,6 +311,7 @@ export async function DELETE(request, { params }) {
  * Sync to Cloud if enabled
  */
 async function syncToCloudIfEnabled() {
+  void notifyGatewayBpCatalogChanged();
   try {
     const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;

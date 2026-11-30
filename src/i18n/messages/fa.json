@@ -2108,7 +2108,9 @@
       "tierAffinity": "تناسب سطح",
       "specificityMatch": "ویژگی",
       "contextAffinity": "کانتکست",
-      "resetWindowAffinity": "پنجره بازنشانی"
+      "resetWindowAffinity": "پنجره بازنشانی",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "سهمیه {value}",
     "comboHealthLatencyValue": "تأخیر {value} میلی‌ثانیه",

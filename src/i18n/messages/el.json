@@ -2108,7 +2108,9 @@
       "tierAffinity": "Καταλληλότητα για τη βαθμίδα",
       "specificityMatch": "Εξειδίκευση",
       "contextAffinity": "Πλαίσιο",
-      "resetWindowAffinity": "Παράθυρο επαναφοράς"
+      "resetWindowAffinity": "Παράθυρο επαναφοράς",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Ποσόστωση {value}",
     "comboHealthLatencyValue": "Καθυστέρηση {value}ms",

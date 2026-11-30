@@ -258,11 +258,17 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
   }, []);
 
   const fetchData = useCallback(async () => {
+    // The version check can wait on external services; it must not gate Home.
+    void fetch("/api/system/version")
+      .then(async (response) => {
+        if (response.ok) setVersionInfo(await response.json());
+      })
+      .catch((error) => console.log("Error checking version:", error));
+
     try {
-      const [provRes, modelsRes, versionRes] = await Promise.all([
+      const [provRes, modelsRes] = await Promise.all([
         fetch("/api/providers"),
         fetch("/api/models"),
-        fetch("/api/system/version"),
       ]);
       if (provRes.ok) {
         const provData = await provRes.json();
@@ -271,10 +277,6 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
       if (modelsRes.ok) {
         const modelsData = await modelsRes.json();
         setModels(modelsData.models || []);
-      }
-      if (versionRes.ok) {
-        const versionData = await versionRes.json();
-        setVersionInfo(versionData);
       }
     } catch (e) {
       console.log("Error fetching data:", e);
@@ -910,7 +912,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
       )}
 
       {/* Update Notification Banner */}
-      {versionInfo?.updateAvailable && !showUpdateOverlay && (
+      {isElectron && versionInfo?.updateAvailable && !showUpdateOverlay && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/10 px-5 py-4 text-primary">
             <div className="flex min-h-[48px] items-center justify-between">

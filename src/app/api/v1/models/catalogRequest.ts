@@ -6,6 +6,7 @@ import {
   isLoopbackRequest,
 } from "@/shared/utils/apiAuth";
 import { extractApiKey } from "@/sse/services/auth";
+import { isManagementBearerTokenRequest } from "@/lib/api/internalServiceAuth";
 
 // Request-scoped catalog helpers: API-key auth gating for `/v1/models` and Codex
 // CLI client detection. Extracted verbatim from ./catalog.ts.
@@ -52,6 +53,8 @@ export async function getModelCatalogAuthRejection(
   if (!authRequired) return null;
   if (settings.requireAuthForModels === false) return null;
   if (isLoopbackRequest(request) && (await hasNoCredentialSurface(settings))) return null;
+
+  if (isManagementBearerTokenRequest(request)) return null;
 
   const apiKey = extractApiKey(request);
   if (apiKey) {

@@ -8,6 +8,7 @@ import {
   getDashboardJwtSecret,
   mintDashboardSessionToken,
 } from "@/shared/utils/dashboardSessionToken";
+import { withBasePath } from "@/shared/utils/basePath";
 // Test seam (static) — allows tests to inject a cookie store and capture the minted auth_token.
 // Mirrors the pattern in src/app/api/auth/login/route.ts
 export const oidcCallbackInternals = {
@@ -54,7 +55,9 @@ export async function GET(request: Request) {
   const originEarly = `${schemeEarly}://${hostEarly}`;
 
   if (!code || !returnedState) {
-    return NextResponse.redirect(new URL("/login?oidc_error=missing_code", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=missing_code"), originEarly)
+    );
   }
 
   // Validate state from cookie (via seam so tests can capture)
@@ -64,7 +67,9 @@ export async function GET(request: Request) {
   // rejection time correlates with matching-prefix length (GHSA-7434-6q4c-33fh).
   // The sibling OAuth callback already compares `state` this way.
   if (!storedState || !timingSafeCompare(storedState, returnedState)) {
-    return NextResponse.redirect(new URL("/login?oidc_error=invalid_state", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=invalid_state"), originEarly)
+    );
   }
 
   // Clear state cookie
@@ -86,7 +91,7 @@ export async function GET(request: Request) {
   const redirectPath =
     typeof settings.oidcRedirectPath === "string" && settings.oidcRedirectPath.length > 0
       ? settings.oidcRedirectPath
-      : "/api/auth/oidc/callback";
+      : withBasePath("/api/auth/oidc/callback");
 
   // Without an allowlist every account at the identity provider would be let in as the
   // dashboard admin, so an empty list counts as not configured.
@@ -95,7 +100,9 @@ export async function GET(request: Request) {
     : [];
 
   if (!enabled || !rawIssuer || !clientId || !clientSecret || allowed.length === 0) {
-    return NextResponse.redirect(new URL("/login?oidc_error=not_configured", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=not_configured"), originEarly)
+    );
   }
 
   // Compute absolute redirect_uri matching what we sent
@@ -160,28 +167,38 @@ export async function GET(request: Request) {
       signal: AbortSignal.timeout(10000),
     });
   } catch {
-    return NextResponse.redirect(new URL("/login?oidc_error=token_exchange", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=token_exchange"), originEarly)
+    );
   }
 
   if (!tokenResp.ok) {
-    return NextResponse.redirect(new URL("/login?oidc_error=token_exchange", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=token_exchange"), originEarly)
+    );
   }
 
   let tokenData: unknown;
   try {
     tokenData = await tokenResp.json();
   } catch {
-    return NextResponse.redirect(new URL("/login?oidc_error=token_response", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=token_response"), originEarly)
+    );
   }
 
   if (!tokenData || typeof tokenData !== "object") {
-    return NextResponse.redirect(new URL("/login?oidc_error=token_response", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=token_response"), originEarly)
+    );
   }
 
   const td = tokenData as Record<string, unknown>;
   const idToken = typeof td.id_token === "string" ? td.id_token : undefined;
   if (!idToken) {
-    return NextResponse.redirect(new URL("/login?oidc_error=no_id_token", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=no_id_token"), originEarly)
+    );
   }
 
   // Validate ID token
@@ -215,7 +232,9 @@ export async function GET(request: Request) {
       typeof tokenNonce !== "string" ||
       !timingSafeCompare(expectedNonce, tokenNonce)
     ) {
-      return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
+      return NextResponse.redirect(
+        new URL(withBasePath("/login?oidc_error=id_token_invalid"), originEarly)
+      );
     }
 
     const sub = typeof payload.sub === "string" ? payload.sub : "";
@@ -229,10 +248,14 @@ export async function GET(request: Request) {
       return email !== "" && v.toLowerCase() === email;
     });
     if (!ok) {
-      return NextResponse.redirect(new URL("/login?oidc_error=subject_not_allowed", originEarly));
+      return NextResponse.redirect(
+        new URL(withBasePath("/login?oidc_error=subject_not_allowed"), originEarly)
+      );
     }
   } catch {
-    return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=id_token_invalid"), originEarly)
+    );
   }
   // First successful OIDC login marks setupComplete (like password bootstrap).
   try {
@@ -243,7 +266,9 @@ export async function GET(request: Request) {
   // Mint the exact same dashboard session JWT as password login
   const secret = getDashboardJwtSecret();
   if (!secret) {
-    return NextResponse.redirect(new URL("/login?oidc_error=server_misconfigured", originEarly));
+    return NextResponse.redirect(
+      new URL(withBasePath("/login?oidc_error=server_misconfigured"), originEarly)
+    );
   }
 
   const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === "true";
@@ -278,5 +303,5 @@ export async function GET(request: Request) {
   });
 
   // Success — go to dashboard
-  return NextResponse.redirect(`${origin}/dashboard`);
+  return NextResponse.redirect(`${origin}${withBasePath("/dashboard")}`);
 }

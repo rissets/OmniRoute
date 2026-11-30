@@ -2108,7 +2108,9 @@
       "tierAffinity": "Adegwatezza tal-livell",
       "specificityMatch": "Speċifiċità",
       "contextAffinity": "Kuntest",
-      "resetWindowAffinity": "Intervall tar-risettjar"
+      "resetWindowAffinity": "Intervall tar-risettjar",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kwota {value}",
     "comboHealthLatencyValue": "Latenza {value}ms",

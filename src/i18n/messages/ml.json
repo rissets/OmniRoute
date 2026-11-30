@@ -2108,7 +2108,9 @@
       "tierAffinity": "ടയർ അനുയോജ്യത",
       "specificityMatch": "നിർദ്ദിഷ്ടത",
       "contextAffinity": "സന്ദർഭം",
-      "resetWindowAffinity": "റീസെറ്റ് കാലയളവ്"
+      "resetWindowAffinity": "റീസെറ്റ് കാലയളവ്",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "ക്വോട്ട {value}",
     "comboHealthLatencyValue": "ലേറ്റൻസി {value}ms",

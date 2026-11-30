@@ -2108,7 +2108,9 @@
       "tierAffinity": "ස්තරයට ගැළපීම",
       "specificityMatch": "නිශ්චිතතාව",
       "contextAffinity": "සන්දර්භය",
-      "resetWindowAffinity": "යළි සැකසීමේ කාල පරාසය"
+      "resetWindowAffinity": "යළි සැකසීමේ කාල පරාසය",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "කෝටාව {value}",
     "comboHealthLatencyValue": "ප්රමාදය {value}ms",

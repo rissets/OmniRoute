@@ -2108,7 +2108,9 @@
       "tierAffinity": "התאמת רמה",
       "specificityMatch": "ספציפיות",
       "contextAffinity": "הקשר",
-      "resetWindowAffinity": "חלון איפוס"
+      "resetWindowAffinity": "חלון איפוס",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "מכסה {value}",
     "comboHealthLatencyValue": "זמן אחזור {value}ms",

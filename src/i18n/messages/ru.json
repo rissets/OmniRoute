@@ -2108,7 +2108,9 @@
       "tierAffinity": "Соответствие уровню",
       "specificityMatch": "Специфичность",
       "contextAffinity": "Контекст",
-      "resetWindowAffinity": "Окно сброса"
+      "resetWindowAffinity": "Окно сброса",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Квота {value}",
     "comboHealthLatencyValue": "Задержка {value} мс",

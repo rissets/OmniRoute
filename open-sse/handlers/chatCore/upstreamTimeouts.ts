@@ -1,4 +1,3 @@
-import { governedAttempt, governedAttemptResult } from "@/lib/bpbatam/context";
 import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,
   FETCH_TIMEOUT_MS,
@@ -260,20 +259,7 @@ export async function executeWithUpstreamStartTimeout<T>({
   execute: (signal: AbortSignal) => Promise<T>;
 }): Promise<T> {
   const timeoutMs = getExecutorTimeoutMs(executor, provider, model, connectionTimeoutMs);
-  const attempt = governedAttempt(provider, model);
-  const invoke = async (activeSignal: AbortSignal): Promise<T> => {
-    try {
-      const value = await execute(activeSignal);
-      const status =
-        (value as { response?: { status?: number }; status?: number })?.response?.status ??
-        (value as { status?: number })?.status;
-      governedAttemptResult(attempt, provider, model, status);
-      return value;
-    } catch (error) {
-      governedAttemptResult(attempt, provider, model);
-      throw error;
-    }
-  };
+  const invoke = async (activeSignal: AbortSignal): Promise<T> => execute(activeSignal);
   if (timeoutMs <= 0) return invoke(signal);
   if (signal.aborted) throw createAbortError(signal);
 

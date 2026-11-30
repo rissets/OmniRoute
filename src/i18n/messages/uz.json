@@ -2108,7 +2108,9 @@
       "tierAffinity": "Darajaga moslik",
       "specificityMatch": "Oʻziga xoslik",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Qayta tiklash oynasi"
+      "resetWindowAffinity": "Qayta tiklash oynasi",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Kechikish {value}ms",

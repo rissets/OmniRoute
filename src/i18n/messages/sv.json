@@ -2108,7 +2108,9 @@
       "tierAffinity": "Nivåmatchning",
       "specificityMatch": "Specificitet",
       "contextAffinity": "Kontext",
-      "resetWindowAffinity": "Återställningsfönster"
+      "resetWindowAffinity": "Återställningsfönster",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvot {value}",
     "comboHealthLatencyValue": "Latens {value}ms",

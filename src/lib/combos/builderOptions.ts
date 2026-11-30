@@ -16,6 +16,7 @@ import {
 } from "@/shared/constants/providers";
 import type { RegistryModel } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { appendSyncedEffortVariants } from "@omniroute/open-sse/utils/syncedEffortVariants";
+import { isDigiPodCatalogModel } from "@omniroute/open-sse/utils/digipodCatalog";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -371,10 +372,12 @@ function buildModelOptions(
   providerId: string,
   builtInModels: RegistryModel[],
   syncedModels: SyncedModelLike[],
-  customModels: CustomModelLike[]
+  customModels: CustomModelLike[],
+  publicPrefix = providerId
 ): Map<string, ComboBuilderModelOption> {
   const modelMap = new Map<string, ComboBuilderModelOption>();
   const fallbackModels = getCompatibleFallbackModels(providerId, builtInModels);
+  const effortOwner = isDigiPodCatalogModel(publicPrefix) ? publicPrefix : providerId;
 
   for (const model of syncedModels) {
     const resolved = getResolvedModelCapabilities({
@@ -412,7 +415,7 @@ function buildModelOptions(
     )
     .map((m) => ({
       id: `${providerId}/${m.id}`,
-      owned_by: providerId,
+      owned_by: effortOwner,
       root: m.id,
       name: m.name || m.id,
       capabilities: { effort_tiers: m.supportedThinkingEfforts },
@@ -489,7 +492,7 @@ function buildModelOptions(
     )
     .map((m) => ({
       id: `${providerId}/${m.id}`,
-      owned_by: providerId,
+      owned_by: effortOwner,
       root: m.id,
       name: m.name,
       capabilities: { effort_tiers: m.supportedThinkingEfforts },
@@ -708,7 +711,8 @@ export async function getComboBuilderOptions(): Promise<ComboBuilderOptionsPaylo
       providerId,
       builtInModels as RegistryModel[],
       syncedModels,
-      customModels
+      customModels,
+      toStringOrNull(providerNode?.prefix) || providerId
     );
 
     // #14135: custom provider nodes (provider-node source) configured with a prefix alias

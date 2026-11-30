@@ -38,6 +38,7 @@ import {
   pruneStaleComboModelRefs,
 } from "@/lib/combos/staleModelPrune";
 import { logAuditEvent } from "@/lib/compliance/index";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -793,6 +794,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         },
       });
     }
+
+    void notifyGatewayBpCatalogChanged();
 
     return NextResponse.json({
       ok: true,

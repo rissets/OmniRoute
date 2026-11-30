@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { EngineConfigField } from "@omniroute/open-sse/services/compression/engines/types";
 import { EngineConfigForm } from "@/shared/components/compression/EngineConfigForm";
@@ -400,9 +401,9 @@ export function EngineConfigPage({ engineId }: { engineId: string }) {
         description={
           <span data-testid="panel-pointer-notice">
             {t("panelPointerPrefix")}{" "}
-            <a href="/dashboard/context/settings" className="underline hover:text-text-main">
+            <Link href="/dashboard/context/settings" className="underline hover:text-text-main">
               {t("compressionSettings")}
-            </a>
+            </Link>
             {t("panelPointerSuffix")}
           </span>
         }

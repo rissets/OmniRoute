@@ -2108,7 +2108,9 @@
       "tierAffinity": "Potrivire nivel",
       "specificityMatch": "Specificitate",
       "contextAffinity": "Context",
-      "resetWindowAffinity": "Fereastră de resetare"
+      "resetWindowAffinity": "Fereastră de resetare",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Cotă {value}",
     "comboHealthLatencyValue": "Latență {value}ms",

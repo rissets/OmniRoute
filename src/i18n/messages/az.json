@@ -2108,7 +2108,9 @@
       "tierAffinity": "Səviyyə uyğunluğu",
       "specificityMatch": "Spesifiklik",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Sıfırlama pəncərəsi"
+      "resetWindowAffinity": "Sıfırlama pəncərəsi",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Gecikmə {value}ms",

@@ -2108,7 +2108,9 @@
       "tierAffinity": "层级匹配度",
       "specificityMatch": "特异性",
       "contextAffinity": "上下文",
-      "resetWindowAffinity": "重置窗口"
+      "resetWindowAffinity": "重置窗口",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "配额 {value}",
     "comboHealthLatencyValue": "延迟 {value}ms",

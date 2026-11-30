@@ -2108,7 +2108,9 @@
       "tierAffinity": "ସ୍ତର ଉପଯୁକ୍ତତା",
       "specificityMatch": "ନିର୍ଦ୍ଦିଷ୍ଟତା",
       "contextAffinity": "ପ୍ରସଙ୍ଗ",
-      "resetWindowAffinity": "ରିସେଟ୍ ସମୟସୀମା"
+      "resetWindowAffinity": "ରିସେଟ୍ ସମୟସୀମା",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "କୋଟା {value}",
     "comboHealthLatencyValue": "ବିଳମ୍ବତା {value}ms",

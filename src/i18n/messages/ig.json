@@ -2108,7 +2108,9 @@
       "tierAffinity": "Ndabara na ọkwa",
       "specificityMatch": "Ịbụ kpọmkwem",
       "contextAffinity": "Ọnọdụ gbara ya gburugburu",
-      "resetWindowAffinity": "Oghere oge nrụgharị"
+      "resetWindowAffinity": "Oghere oge nrụgharị",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Oke {value}",
     "comboHealthLatencyValue": "Oge igbu oge {value}ms",

@@ -2108,7 +2108,9 @@
       "tierAffinity": "శ్రేణి ఫిట్",
       "specificityMatch": "ప్రత్యేకత",
       "contextAffinity": "సందర్భం",
-      "resetWindowAffinity": "రీసెట్ విండో"
+      "resetWindowAffinity": "రీసెట్ విండో",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "కోటా {value}",
     "comboHealthLatencyValue": "లేటెన్సీ {value}ms",

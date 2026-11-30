@@ -2108,7 +2108,9 @@
       "tierAffinity": "Vhodnost úrovně",
       "specificityMatch": "Specificita",
       "contextAffinity": "Kontext",
-      "resetWindowAffinity": "Okno resetování"
+      "resetWindowAffinity": "Okno resetování",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvóta {value}",
     "comboHealthLatencyValue": "Latence {value} ms",

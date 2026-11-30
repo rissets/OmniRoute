@@ -2108,7 +2108,9 @@
       "tierAffinity": "Մակարդակի համապատասխանություն",
       "specificityMatch": "Յուրահատկություն",
       "contextAffinity": "Համատեքստ",
-      "resetWindowAffinity": "Վերակայման պատուհան"
+      "resetWindowAffinity": "Վերակայման պատուհան",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Քվոտա՝ {value}",
     "comboHealthLatencyValue": "Հապաղում՝ {value}ms",

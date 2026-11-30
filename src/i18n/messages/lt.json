@@ -2108,7 +2108,9 @@
       "tierAffinity": "Lygio atitiktis",
       "specificityMatch": "Konkretumas",
       "contextAffinity": "Kontekstas",
-      "resetWindowAffinity": "Nustatymo iš naujo intervalas"
+      "resetWindowAffinity": "Nustatymo iš naujo intervalas",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Delsa {value}ms",

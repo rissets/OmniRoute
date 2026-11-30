@@ -2108,7 +2108,9 @@
       "tierAffinity": "Dacewar mataki",
       "specificityMatch": "Takamaiman dacewa",
       "contextAffinity": "Mahalli",
-      "resetWindowAffinity": "Tazarar lokacin sake saiti"
+      "resetWindowAffinity": "Tazarar lokacin sake saiti",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Ƙayyadadden kaso {value}",
     "comboHealthLatencyValue": "Jinkiri {value}ms",

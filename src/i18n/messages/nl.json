@@ -2108,7 +2108,9 @@
       "tierAffinity": "Tier-fit",
       "specificityMatch": "Specificiteit",
       "contextAffinity": "Context",
-      "resetWindowAffinity": "Reset-venster"
+      "resetWindowAffinity": "Reset-venster",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Quotum {value}",
     "comboHealthLatencyValue": "Latentie {value}ms",

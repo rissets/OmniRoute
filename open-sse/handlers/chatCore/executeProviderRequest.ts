@@ -1,4 +1,3 @@
-import { recordGovernedUpstreamHeaders, withGovernedProviderInput } from "@/lib/bpbatam/context";
 /**
  * One provider send. Lifted out of handleChatCore. The body is the tip
  * implementation; the only change is that closed-over request state arrives
@@ -338,24 +337,22 @@ export async function executeProviderRequest(
                   log,
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () =>
-                      withGovernedProviderInput(bodyToSend, () =>
-                        executor.execute({
-                          model: modelToCall,
-                          body: bodyToSend,
-                          stream: upstreamStream,
-                          credentials: execCreds,
-                          signal,
-                          log,
-                          extendedContext,
-                          upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
-                          clientHeaders: getExecutorClientHeaders(),
-                          clientResponseFormat,
-                          onCredentialsRefreshed,
-                          skipUpstreamRetry,
-                          contextEditing: { enabled: contextEditingEnabled },
-                          correlationId,
-                        })
-                      )
+                      executor.execute({
+                        model: modelToCall,
+                        body: bodyToSend,
+                        stream: upstreamStream,
+                        credentials: execCreds,
+                        signal,
+                        log,
+                        extendedContext,
+                        upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                        clientHeaders: getExecutorClientHeaders(),
+                        clientResponseFormat,
+                        onCredentialsRefreshed,
+                        skipUpstreamRetry,
+                        contextEditing: { enabled: contextEditingEnabled },
+                        correlationId,
+                      })
                     ),
                 });
               },
@@ -368,7 +365,6 @@ export async function executeProviderRequest(
               }
             );
             const res = normalizeExecutorResult(rawExecutorResult);
-            recordGovernedUpstreamHeaders(res.response?.headers);
             res.response = markEmptyTurnExecution(res.response, res.url, execCreds);
             trace("post_executor", { status: res?.response?.status });
 
@@ -547,24 +543,22 @@ export async function executeProviderRequest(
                       log,
                       execute: (signal) =>
                         runWithCapture(providerRequestCapture, () =>
-                          withGovernedProviderInput(body, () =>
-                            executor.execute({
-                              model: modelToCall,
-                              body,
-                              stream: upstreamStream,
-                              credentials: execCreds,
-                              signal,
-                              log,
-                              extendedContext,
-                              upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
-                              clientHeaders: getExecutorClientHeaders(),
-                              clientResponseFormat,
-                              onCredentialsRefreshed,
-                              skipUpstreamRetry,
-                              contextEditing: { enabled: contextEditingEnabled },
-                              correlationId,
-                            })
-                          )
+                          executor.execute({
+                            model: modelToCall,
+                            body,
+                            stream: upstreamStream,
+                            credentials: execCreds,
+                            signal,
+                            log,
+                            extendedContext,
+                            upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                            clientHeaders: getExecutorClientHeaders(),
+                            clientResponseFormat,
+                            onCredentialsRefreshed,
+                            skipUpstreamRetry,
+                            contextEditing: { enabled: contextEditingEnabled },
+                            correlationId,
+                          })
                         ),
                     });
                     const retryRes = normalizeExecutorResult(retryRaw);

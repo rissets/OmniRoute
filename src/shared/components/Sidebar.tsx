@@ -49,6 +49,7 @@ import {
   normalizeHiddenSidebarSections,
   applySectionOrder,
   applyItemOrder,
+  isRouterOnlySidebarItemAllowed,
   isSidebarItemVisibleForFlags,
   resolveRuntimeSidebarSections,
   type SidebarSectionId,
@@ -302,6 +303,7 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
     typeof t.has === "function" && t.has(key) ? t(key) : fallback;
 
   const resolveItem = (item: SidebarItemDefinition, hidden: Set<string>) => {
+    if (!isRouterOnlySidebarItemAllowed(item.id)) return null;
     if (hidden.has(item.id)) return null;
     if (!isSidebarItemVisibleForFlags(item, featureFlags)) return null;
     const subtitle = item.subtitleKey

@@ -2108,7 +2108,9 @@
       "tierAffinity": "Niveauegnethed",
       "specificityMatch": "Specificitet",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Nulstillingsvindue"
+      "resetWindowAffinity": "Nulstillingsvindue",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvote {value}",
     "comboHealthLatencyValue": "Svartid {value} ms",

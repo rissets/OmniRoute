@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { pickApiKeyForInternalUse } from "@/lib/db/apiKeys";
+import {
+  DASHBOARD_SESSION_COOKIE,
+  getDashboardJwtSecret,
+  mintDashboardSessionToken,
+} from "@/shared/utils/dashboardSessionToken";
 import { buildComboTestRequestBody } from "@/lib/combos/testHealth";
 import {
   extractModelTestResponseText,
@@ -9,6 +14,7 @@ import {
   resolveModelTestTimeoutMs,
 } from "@/lib/api/modelTestRunner";
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { normalizeBasePath } from "@/shared/utils/basePath";
 import { requiresWebSessionCredential } from "@/shared/providers/webSessionCredentials";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import type { ComboLike, ResolvedComboTarget } from "@omniroute/open-sse/services/combo/types.ts";
@@ -67,11 +73,25 @@ async function resolveAutoTestCombo(
   };
 }
 
-async function getInternalApiKey(): Promise<string | null> {
-  // Combo health-check probes hit /v1/chat/completions, which enforces
-  // per-key model allowlists (see shared/utils/apiKeyPolicy.ts). Picking
-  // an arbitrary active key is unsafe — see pickApiKeyForInternalUse.
-  return pickApiKeyForInternalUse("combo-health-check");
+async function getInternalAuthHeaders(request: Request): Promise<Record<string, string>> {
+  const envInferenceKey = process.env.OMNIROUTE_INFERENCE_KEY?.trim();
+  if (envInferenceKey) {
+    return { Authorization: `Bearer ${envInferenceKey}` };
+  }
+  const internalApiKey = await pickApiKeyForInternalUse("combo-health-check");
+  if (internalApiKey) {
+    return { Authorization: `Bearer ${internalApiKey}` };
+  }
+  const cookie = request.headers.get("cookie");
+  if (cookie && cookie.includes(`${DASHBOARD_SESSION_COOKIE}=`)) {
+    return { Cookie: cookie };
+  }
+  const secret = getDashboardJwtSecret();
+  if (secret) {
+    const token = await mintDashboardSessionToken(secret);
+    return { Cookie: `${DASHBOARD_SESSION_COOKIE}=${token}` };
+  }
+  return {};
 }
 
 type ComboTestResult = {
@@ -107,7 +127,7 @@ function buildComboTestResult(
 async function testComboTarget(
   target: ResolvedComboTarget,
   baseInternalUrl: string,
-  internalApiKey: string | null,
+  internalAuthHeaders: Record<string, string>,
   parentSignal: AbortSignal | null = null
 ) {
   const startTime = Date.now();
@@ -163,7 +183,7 @@ async function testComboTarget(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(internalApiKey ? { Authorization: `Bearer ${internalApiKey}` } : {}),
+        ...internalAuthHeaders,
         "X-Internal-Test": "combo-health-check",
         // Force a fresh execution path so combo tests cannot be satisfied by
         // OmniRoute's semantic cache or other request reuse layers.
@@ -291,11 +311,11 @@ export async function POST(request) {
     }
 
     const baseInternalUrl = getInternalBaseUrl();
-    const internalApiKey = await getInternalApiKey();
+    const internalAuthHeaders = await getInternalAuthHeaders(request);
     const results = await probeComboTargets(
       targets,
       baseInternalUrl,
-      internalApiKey,
+      internalAuthHeaders,
       request.signal ?? null
     );
 
@@ -311,7 +331,7 @@ export async function POST(request) {
 async function probeComboTargets(
   targets: ResolvedComboTarget[],
   baseInternalUrl: string,
-  internalApiKey: string | null,
+  internalAuthHeaders: Record<string, string>,
   signal: AbortSignal | null
 ): Promise<ComboTestResult[]> {
   const results: ComboTestResult[] = [];
@@ -332,7 +352,7 @@ async function probeComboTargets(
       );
       continue;
     }
-    results.push(await testComboTarget(target, baseInternalUrl, internalApiKey, signal));
+    results.push(await testComboTarget(target, baseInternalUrl, internalAuthHeaders, signal));
   }
   return results;
 }
@@ -370,5 +390,6 @@ function buildComboTestResponse(
 
 function getInternalBaseUrl(): string {
   const { apiPort } = getRuntimePorts();
-  return `http://127.0.0.1:${apiPort}`;
+  const basePath = normalizeBasePath(process.env.OMNIROUTE_BASE_PATH);
+  return `http://127.0.0.1:${apiPort}${basePath}`;
 }

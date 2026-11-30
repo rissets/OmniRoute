@@ -168,8 +168,22 @@ async function refreshDashboardSessionIfNeeded(
   }
 }
 
+function buildRedirectUrl(pathWithBase: string, request: NextRequest): URL {
+  const url = new URL(pathWithBase, request.url);
+  const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto === "https" || forwardedProto === "http") {
+    url.protocol = `${forwardedProto}:`;
+  }
+  return url;
+}
+
 function dashboardLoginRedirect(request: NextRequest, requestId: string): NextResponse {
-  const response = NextResponse.redirect(new URL(`${request.nextUrl.basePath}/login`, request.url));
+  const response = NextResponse.redirect(
+    buildRedirectUrl(`${request.nextUrl.basePath}/login`, request)
+  );
   response.cookies.delete(DASHBOARD_SESSION_COOKIE);
   stampRouteResponse(response, requestId, "MANAGEMENT");
   applyCorsHeaders(response, request);
@@ -258,11 +272,11 @@ export async function runAuthzPipeline(
     const { searchParams, search } = request.nextUrl;
     const hasNativeCallback = searchParams.get("user_id") && searchParams.get("access_token");
     const response = NextResponse.redirect(
-      new URL(
+      buildRedirectUrl(
         hasNativeCallback
           ? `${request.nextUrl.basePath}/callback${search}`
           : `${request.nextUrl.basePath}/dashboard`,
-        request.url
+        request
       )
     );
     return stampRouteResponse(response, requestId, "MANAGEMENT");

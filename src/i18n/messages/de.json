@@ -2108,7 +2108,9 @@
       "tierAffinity": "Tier-Fit",
       "specificityMatch": "Spezifität",
       "contextAffinity": "Kontext",
-      "resetWindowAffinity": "Reset-Fenster"
+      "resetWindowAffinity": "Reset-Fenster",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kontingent {value}",
     "comboHealthLatencyValue": "Latenz {value}ms",

@@ -1,8 +1,16 @@
 import { NextResponse } from "next/server";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { getAllCustomModels, getAllSyncedAvailableModels } from "@/lib/db/models";
+import { getProviderNodes } from "@/lib/db/providers/nodes";
 import { getPricing } from "@/lib/db/settings";
 import { getProviderPrefixIndex } from "@/lib/providerNodePrefixes";
+
+interface CompatibleNodeRecord {
+  id?: string;
+  type?: string;
+  name?: string | null;
+  prefix?: string | null;
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -35,6 +43,22 @@ export async function GET() {
     // prefixes are exposed as public targets (reserved/ambiguous are not).
     const { nodeToPrefix, prefixToNode, eligibleNodeIds, compatibleNodeIds } =
       await getProviderPrefixIndex();
+
+    const compatibleNodesById = new Map<string, CompatibleNodeRecord>();
+    try {
+      const providerNodes = (await getProviderNodes()) as CompatibleNodeRecord[];
+      for (const node of providerNodes) {
+        if (
+          typeof node.id === "string" &&
+          node.id &&
+          (node.type === "openai-compatible" || node.type === "anthropic-compatible")
+        ) {
+          compatibleNodesById.set(node.id, node);
+        }
+      }
+    } catch {
+      /* DB may not be ready */
+    }
 
     // ── 1. Registry models (hardcoded) ──────────────────────────────
     for (const entry of Object.values(REGISTRY)) {
@@ -71,22 +95,37 @@ export async function GET() {
     // Model-Overrides helper.
     const ensureCatalogProvider = (providerId: string, alias: string) => {
       if (!catalog[alias]) {
+        const node = compatibleNodesById.get(providerId);
+        const prefix = nodeToPrefix.get(providerId);
+        const nodeName =
+          typeof node?.name === "string" && node.name.trim() ? node.name.trim() : null;
+        const nodePrefix =
+          typeof node?.prefix === "string" && node.prefix.trim() ? node.prefix.trim() : "";
+
         catalog[alias] = {
           id: providerId,
           alias,
-          name: providerId.charAt(0).toUpperCase() + providerId.slice(1),
-          authType: "unknown",
-          format: "openai",
+          name: nodeName || providerId.charAt(0).toUpperCase() + providerId.slice(1),
+          authType: node ? "apikey" : "unknown",
+          format: node ? (node.type === "anthropic-compatible" ? "anthropic" : "openai") : "openai",
           models: [],
         };
-        const prefix = nodeToPrefix.get(providerId);
         if (prefix) catalog[alias].displayPrefix = prefix;
+        if (node) {
+          catalog[alias].pricingKey = prefix || nodePrefix || providerId;
+        }
         if (compatibleNodeIds.has(providerId)) {
           catalog[alias].modelOverrideEligible = eligibleNodeIds.has(providerId);
         }
       }
       return catalog[alias];
     };
+
+    // ── 1b. Compatible provider nodes (DB, including 0-model nodes) ─
+    for (const node of compatibleNodesById.values()) {
+      if (!node.id) continue;
+      ensureCatalogProvider(node.id, node.id);
+    }
 
     const appendDbModels = (providerId: string, rawModels: unknown) => {
       const models = asModelArray(rawModels);
@@ -156,34 +195,34 @@ export async function GET() {
     }
 
     for (const [rawProviderAlias, models] of Object.entries(pricingData)) {
+      // Keep the legacy lookup key for routing, but don't invent a second provider in Pricing.
+      if (
+        rawProviderAlias === "hellodigi" &&
+        prefixToNode.has("digipod") &&
+        !prefixToNode.has("hellodigi")
+      )
+        continue;
+      if (rawProviderAlias === "digipod" && !prefixToNode.has("digipod")) continue;
       // `rawProviderAlias` is the original pricing namespace the operator used.
       const pricingKey = rawProviderAlias;
       const providerAlias = prefixToNode.get(rawProviderAlias) || rawProviderAlias;
-      if (!catalog[providerAlias]) {
-        catalog[providerAlias] = {
-          id: providerAlias,
-          alias: providerAlias,
-          name: providerAlias.charAt(0).toUpperCase() + providerAlias.slice(1),
-          authType: "unknown",
-          format: "openai",
-          models: [],
-        };
-        const prefix = nodeToPrefix.get(providerAlias);
-        if (prefix) catalog[providerAlias].displayPrefix = prefix;
-        if (compatibleNodeIds.has(providerAlias)) {
-          catalog[providerAlias].modelOverrideEligible = eligibleNodeIds.has(providerAlias);
-        }
-      }
+      const providerCatalog = ensureCatalogProvider(providerAlias, providerAlias);
       // When the entry is keyed internally by the node id but priced under a
       // public prefix, remember the original pricing namespace for PricingTab.
-      if (pricingKey !== providerAlias && !catalog[providerAlias].pricingKey) {
-        catalog[providerAlias].pricingKey = pricingKey;
+      if (pricingKey !== providerAlias && !providerCatalog.pricingKey) {
+        providerCatalog.pricingKey = pricingKey;
       }
 
-      const existingIds = new Set(catalog[providerAlias].models.map((m) => m.id));
+      const existingIds = new Set(providerCatalog.models.map((m) => m.id));
       for (const modelId of Object.keys(models)) {
+        if (
+          rawProviderAlias === "digipod" &&
+          /^(hellodigi|digipod)\//.test(modelId) &&
+          Object.hasOwn(models, modelId.slice(modelId.indexOf("/") + 1))
+        )
+          continue;
         if (!existingIds.has(modelId)) {
-          catalog[providerAlias].models.push({
+          providerCatalog.models.push({
             id: modelId,
             name: modelId,
             custom: true,

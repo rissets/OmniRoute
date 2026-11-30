@@ -97,8 +97,18 @@ function jsonResponse(body: unknown) {
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let versionResponse: Promise<Response>;
 
 beforeEach(() => {
+  versionResponse = Promise.resolve(
+    jsonResponse({
+      current: "0.0.0-test",
+      latest: "0.0.0-test",
+      updateAvailable: false,
+      channel: "test",
+      autoUpdateSupported: false,
+    })
+  );
   (
     globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -122,15 +132,7 @@ beforeEach(() => {
         return Promise.resolve(jsonResponse({ models: [] }));
       }
       if (url === "/api/system/version") {
-        return Promise.resolve(
-          jsonResponse({
-            current: "0.0.0-test",
-            latest: "0.0.0-test",
-            updateAvailable: false,
-            channel: "test",
-            autoUpdateSupported: false,
-          })
-        );
+        return versionResponse;
       }
       if (url === "/api/provider-nodes") {
         return Promise.resolve(jsonResponse({ nodes: [] }));
@@ -157,5 +159,16 @@ it("renders the dashboard home client without throwing an internal server error"
   });
 
   expect(container.textContent).not.toContain("Internal Server Error");
+  expect(container.textContent).toContain("quickStart");
+});
+
+it("renders Home while the version check is still pending", async () => {
+  versionResponse = new Promise(() => {});
+
+  await act(async () => {
+    root.render(<HomePageClient machineId="test-machine" />);
+  });
+
+  expect(fetch).toHaveBeenCalledWith("/api/system/version");
   expect(container.textContent).toContain("quickStart");
 });

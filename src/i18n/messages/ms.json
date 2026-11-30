@@ -2108,7 +2108,9 @@
       "tierAffinity": "Kesesuaian peringkat",
       "specificityMatch": "Kekhususan",
       "contextAffinity": "Konteks",
-      "resetWindowAffinity": "Tetingkap set semula"
+      "resetWindowAffinity": "Tetingkap set semula",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kuota {value}",
     "comboHealthLatencyValue": "Kependaman {value}ms",

@@ -13,6 +13,7 @@ import {
   isValidationFailure,
   validateBody,
 } from "@/shared/validation/helpers";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 /**
  * GET /api/pricing
@@ -76,6 +77,7 @@ export async function PATCH(request) {
     const body = validation.data;
 
     const updatedPricing = await updatePricing(body);
+    void notifyGatewayBpCatalogChanged();
     return NextResponse.json(updatedPricing);
   } catch (error) {
     console.error("Error updating pricing:", error);
@@ -107,6 +109,7 @@ export async function DELETE(request) {
       // Reset all pricing
       await resetAllPricing();
     }
+    void notifyGatewayBpCatalogChanged();
 
     const pricing = await getPricing();
     return NextResponse.json(pricing);

@@ -2108,7 +2108,9 @@
       "tierAffinity": "Ìbámu ìpele",
       "specificityMatch": "Ìjẹ́ pàtó",
       "contextAffinity": "Àyíká-ọ̀rọ̀",
-      "resetWindowAffinity": "Fèrèsé àtúntò"
+      "resetWindowAffinity": "Fèrèsé àtúntò",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Ìpín {value}",
     "comboHealthLatencyValue": "Àkókò ìdádúró {value}ms",

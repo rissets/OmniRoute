@@ -2108,7 +2108,9 @@
       "tierAffinity": "Szintilleszkedés",
       "specificityMatch": "Specificitás",
       "contextAffinity": "Kontextus",
-      "resetWindowAffinity": "Visszaállítási időablak"
+      "resetWindowAffinity": "Visszaállítási időablak",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvóta {value}",
     "comboHealthLatencyValue": "Késleltetés {value}ms",

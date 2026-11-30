@@ -2108,7 +2108,9 @@
       "tierAffinity": "ភាពសមស្របនឹងកម្រិត",
       "specificityMatch": "ភាពជាក់លាក់",
       "contextAffinity": "បរិបទ",
-      "resetWindowAffinity": "ចន្លោះពេលកំណត់ឡើងវិញ"
+      "resetWindowAffinity": "ចន្លោះពេលកំណត់ឡើងវិញ",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "កូតា {value}",
     "comboHealthLatencyValue": "ភាពយឺត {value}ms",

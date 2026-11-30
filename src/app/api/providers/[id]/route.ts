@@ -23,6 +23,12 @@ import {
 } from "@/lib/providers/claudeExtraUsage";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isApiKeyRevealEnabled, maskStoredApiKey } from "@/lib/apiKeyExposure";
+import {
+  assertStorageEncryptionConfigured,
+  isStrictStorageEncryptionEnabled,
+} from "@/lib/db/encryption";
+import { validateProviderNodeBaseUrl } from "@/app/api/provider-nodes/urlGuard";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 import { reconcileMaskedExtraApiKeys } from "@/shared/utils/apiKeyMask";
 import { cleanupProviderModelsAfterConnectionDelete } from "@/lib/db/models";
 import { canUpdateProviderApiKey } from "@/shared/providers/webSessionCredentials";
@@ -44,7 +50,6 @@ import {
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { chatGptWebStorageStateFromCookieHeader } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
-import { rejectDisallowedBpRouteProvider } from "@/lib/providers/bpRouteHardLockGuard";
 
 function normalizeCodexLimitPolicy(
   incoming: unknown,
@@ -129,6 +134,16 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 
   try {
+    if (isStrictStorageEncryptionEnabled()) {
+      try {
+        assertStorageEncryptionConfigured();
+      } catch {
+        return NextResponse.json(
+          { error: "STORAGE_ENCRYPTION_KEY must be configured before saving credentials" },
+          { status: 503 }
+        );
+      }
+    }
     const { id } = await params;
     const validation = validateBody(updateProviderConnectionSchema, rawBody);
     if (isValidationFailure(validation)) {
@@ -173,10 +188,19 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (!existing) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
+    if (
+      incomingPsd &&
+      typeof incomingPsd === "object" &&
+      typeof (incomingPsd as Record<string, unknown>).baseUrl === "string" &&
+      String((incomingPsd as Record<string, unknown>).baseUrl).trim() !== ""
+    ) {
+      const baseUrlErr = validateProviderNodeBaseUrl(
+        String((incomingPsd as Record<string, unknown>).baseUrl).trim()
+      );
+      if (baseUrlErr) return baseUrlErr;
+    }
     const retirementResponse = rejectRetiredCommonChatGptWebProvider(existing.provider);
     if (retirementResponse) return retirementResponse;
-    const hardLockResponse = rejectDisallowedBpRouteProvider(existing.provider);
-    if (hardLockResponse) return hardLockResponse;
 
     const updateData: Record<string, any> = {};
     if (name !== undefined) updateData.name = name;
@@ -534,6 +558,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
  * Sync to Cloud if enabled
  */
 async function syncToCloudIfEnabled() {
+  void notifyGatewayBpCatalogChanged();
   try {
     const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;

@@ -31,6 +31,34 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
+test("combo builder does not synthesize effort aliases for a DigiPod node", async () => {
+  const id = "openai-compatible-chat-digipod-test";
+  await nodesDb.createProviderNode({
+    id,
+    type: "openai-compatible",
+    name: "DigiPod",
+    prefix: "digipod",
+    baseUrl: "https://api-ai.digipod.id/v1",
+  });
+  const connection = await providersDb.createProviderConnection({
+    provider: id,
+    authType: "apikey",
+    name: "DigiPod",
+    apiKey: "sk-test-key",
+  });
+  assert.ok(connection);
+  await modelsDb.replaceSyncedAvailableModelsForConnection(id, String(connection.id), [
+    { id: "claude-fable-5.2", name: "Fable", supportedThinkingEfforts: ["low", "high"] },
+  ]);
+  const { providers } = await getComboBuilderOptions();
+  const provider = providers.find((candidate) => candidate.providerId === id);
+  assert.ok(provider);
+  assert.deepEqual(
+    provider.models.map((model) => model.qualifiedModel),
+    ["digipod/claude-fable-5.2"]
+  );
+});
+
 test("#14135 combo builder uses provider node prefix alias in qualifiedModel", async () => {
   const customNodeId = "openai-compatible-chat-d302c75f-f133-48d3-afa1-066e594e0d29";
   const customAlias = "of";

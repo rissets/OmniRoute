@@ -2108,7 +2108,9 @@
       "tierAffinity": "ਟੀਅਰ ਅਨੁਕੂਲਤਾ",
       "specificityMatch": "ਵਿਸ਼ੇਸ਼ਤਾ",
       "contextAffinity": "ਸੰਦਰਭ",
-      "resetWindowAffinity": "ਰੀਸੈੱਟ ਵਿੰਡੋ"
+      "resetWindowAffinity": "ਰੀਸੈੱਟ ਵਿੰਡੋ",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "ਕੋਟਾ {value}",
     "comboHealthLatencyValue": "ਲੇਟੈਂਸੀ {value}ms",

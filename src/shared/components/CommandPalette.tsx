@@ -9,6 +9,7 @@ import {
   HIDDEN_SIDEBAR_ITEMS_SETTING_KEY,
   SIDEBAR_PRESET_KEY,
   ESSENTIALS_ADVANCED_TOOL_IDS,
+  isRouterOnlySidebarItemAllowed,
   normalizeHiddenSidebarItems,
   resolveRuntimeSidebarSections,
   type HideableSidebarItemId,
@@ -124,6 +125,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             const subgroupLabel = safeTranslate(child.titleKey, child.titleFallback);
             return child.items
               .filter((item) => {
+                if (!isRouterOnlySidebarItemAllowed(item.id)) return false;
                 if (!hiddenItems.has(item.id)) return true;
                 return (
                   activePreset === "essentials" &&
@@ -146,6 +148,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               }));
           }
           const item = child as SidebarItemDefinition;
+          if (!isRouterOnlySidebarItemAllowed(item.id)) return [];
           if (hiddenItems.has(item.id)) {
             const keepForEssentials =
               activePreset === "essentials" &&

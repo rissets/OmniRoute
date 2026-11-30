@@ -1,4 +1,5 @@
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth.ts";
+import { isManagementBearerTokenRequest } from "@/lib/api/internalServiceAuth.ts";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
@@ -25,6 +26,18 @@ function maskKeyId(apiKey: string): string {
 export const clientApiPolicy: RoutePolicy = {
   routeClass: "CLIENT_API",
   async evaluate(ctx: PolicyContext): Promise<AuthOutcome> {
+    if (
+      ctx.classification.normalizedPath === "/api/v1/models" &&
+      (ctx.request.method === "GET" || ctx.request.method === "HEAD") &&
+      isManagementBearerTokenRequest(ctx.request as unknown as Request)
+    ) {
+      return allow({ kind: "management_key", id: "management-token", label: "catalog-read" });
+    }
+
+    if (isManagementBearerTokenRequest(ctx.request as unknown as Request)) {
+      return reject(401, "AUTH_002", "Management token cannot be used for inference");
+    }
+
     // Every credential the client presented, in precedence order (Bearer,
     // x-api-key, x-goog-api-key #7034, path-scoped `/vscode/<key>/…` token).
     // A non-"Bearer <token>" Authorization header (an empty "Bearer ", or a

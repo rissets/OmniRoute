@@ -14,6 +14,11 @@ import { computeComboContextLength, createComboContextResolution } from "@/lib/c
 import { ComboInvariantError } from "@/lib/combos/invariants";
 import { buildComboNameCollisionWarning } from "@/lib/combos/modelNameCollision";
 import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
+import {
+  resolveHellodigiPrefixesFromDb,
+  validateComboPoolHomogeneity,
+} from "@/lib/combos/poolHomogeneity";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 // GET /api/combos - Get all combos
 export async function GET(request: Request) {
@@ -90,6 +95,14 @@ export async function POST(request) {
       );
     }
 
+    const poolCheck = validateComboPoolHomogeneity(
+      comboInput.models,
+      resolveHellodigiPrefixesFromDb()
+    );
+    if (!poolCheck.valid) {
+      return NextResponse.json({ error: poolCheck.error, code: poolCheck.code }, { status: 400 });
+    }
+
     // Check if name already exists
     const existing = await getComboByName(name);
     if (existing) {
@@ -140,6 +153,7 @@ export async function POST(request) {
  * Sync to Cloud if enabled
  */
 async function syncToCloudIfEnabled() {
+  void notifyGatewayBpCatalogChanged();
   try {
     const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;

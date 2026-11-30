@@ -2108,7 +2108,9 @@
       "tierAffinity": "Ufaafu wa kiwango",
       "specificityMatch": "Umahususi",
       "contextAffinity": "Muktadha",
-      "resetWindowAffinity": "Dirisha la kuweka upya"
+      "resetWindowAffinity": "Dirisha la kuweka upya",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Mgawo {value}",
     "comboHealthLatencyValue": "Muda wa kusubiri {value}ms",

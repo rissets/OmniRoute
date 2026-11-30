@@ -1,4 +1,3 @@
-import { governedInference } from "@/lib/bpbatam/inference";
 // Allow large audio/video file uploads — 5min for processing large files (up to 2GB)
 export const maxDuration = 300;
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
@@ -389,5 +388,5 @@ async function dispatchPOST(request) {
 }
 
 export async function POST(request: Request) {
-  return governedInference(request, dispatchPOST);
+  return dispatchPOST(request);
 }

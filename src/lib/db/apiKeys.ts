@@ -308,6 +308,16 @@ function isConfiguredEnvApiKey(key: string): boolean {
   return Boolean(envKey && timingSafeCompare(key, envKey));
 }
 
+function isConfiguredInferenceEnvKey(key: string): boolean {
+  const mgmt = process.env.OMNIROUTE_MANAGEMENT_TOKEN?.trim();
+  if (mgmt && timingSafeCompare(key, mgmt)) return false;
+  for (const envName of ["OMNIROUTE_INFERENCE_KEY", "OMNIROUTE_RAG_KEY", "OMNIROUTE_MEETING_KEY"]) {
+    const candidate = process.env[envName]?.trim();
+    if (candidate && timingSafeCompare(key, candidate)) return true;
+  }
+  return false;
+}
+
 function isRedisAuthCacheEnabled(): boolean {
   return process.env.OMNIROUTE_DISABLE_REDIS_AUTH_CACHE !== "1" && process.env.NODE_ENV !== "test";
 }
@@ -1320,7 +1330,9 @@ export async function setApiKeyExpiry(id: string, expiresAt: string | null): Pro
 export async function validateApiKey(key: string | null | undefined) {
   if (!key || typeof key !== "string") return false;
 
-  if (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key)) return true;
+  if (isConfiguredEnvApiKey(key) || isConfiguredInferenceEnvKey(key) || isSelfLoopBearer(key)) {
+    return true;
+  }
 
   const now = Date.now();
   const hashedKey = await hashKey(key);
@@ -1399,6 +1411,50 @@ export async function getApiKeyMetadata(
   if (!key || typeof key !== "string") return null;
 
   const now = Date.now();
+
+  if (isConfiguredInferenceEnvKey(key)) {
+    return {
+      id: "service-inference-key",
+      name: "Service Inference Key",
+      machineId: "server-env",
+      modelAccessMode: "all",
+      allowedModels: [],
+      blockedModels: [],
+      allowedCombos: [ALL_COMBOS_ACCESS_RULE],
+      allowedConnections: [],
+      allowedQuotas: [],
+      noLog: false,
+      autoResolve: true,
+      isActive: true,
+      accessSchedule: null,
+      rateLimits: null,
+      maxRequestsPerDay: null,
+      maxRequestsPerMinute: null,
+      throttleDelayMs: null,
+      maxSessions: 0,
+      revokedAt: null,
+      expiresAt: null,
+      ipAllowlist: [],
+      isBanned: false,
+      keyHash: null,
+      scopes: [],
+      proxyId: null,
+      allowedEndpoints: [],
+      streamDefaultMode: "legacy",
+      codexServiceMode: "inherit",
+      cacheDefaultMode: "legacy",
+      disableNonPublicModels: false,
+      allowUsageCommand: false,
+      usageLimitEnabled: false,
+      dailyUsageLimitUsd: null,
+      weeklyUsageLimitUsd: null,
+      chaosModeEnabled: false,
+      compressionEnabled: true,
+      allowAutoCombos: true,
+      catalogScope: "all",
+      forcedModel: null,
+    };
+  }
 
   // persistent env-var key support (persistent passthrough keys) (#1350)
   if (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key)) {

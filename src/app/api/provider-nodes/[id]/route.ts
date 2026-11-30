@@ -12,11 +12,7 @@ import { isClaudeCodeCompatibleProvider } from "@/shared/constants/providers";
 import { updateProviderNodeSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { validateProviderNodeBaseUrl } from "../urlGuard";
-import { bpRouteProviderLockedResponse } from "@/lib/providers/bpRouteHardLockGuard";
-import {
-  isAllowedBpRouteProviderId,
-  isBpRouteProviderHardLockEnabled,
-} from "@/shared/constants/bpRouteProviderPolicy";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -77,10 +73,6 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     if (!node) {
       return NextResponse.json({ error: "Provider node not found" }, { status: 404 });
-    }
-
-    if (isBpRouteProviderHardLockEnabled() && !isAllowedBpRouteProviderId(id, node)) {
-      return bpRouteProviderLockedResponse();
     }
 
     // Only validate apiType for OpenAI Compatible nodes
@@ -174,6 +166,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       })
     );
 
+    void notifyGatewayBpCatalogChanged();
     return NextResponse.json({ node: updated });
   } catch (error) {
     console.log("Error updating provider node:", error);
@@ -196,6 +189,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     // #1409: drop orphaned model-alias rows (key=<alias>, value="<providerId>/<model>")
     // so re-importing the same provider isn't blocked by stale "already exists" aliases.
     await deleteModelAliasesForProvider(id);
+    void notifyGatewayBpCatalogChanged();
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -24,6 +24,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { isManagementBearerTokenRequest } from "@/lib/api/internalServiceAuth";
 
 /**
  * Authenticate a client-API request at the route level.
@@ -33,6 +34,11 @@ import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
  *          request may proceed to policy enforcement.
  */
 export async function enforceClientApiRouteAuth(request: Request): Promise<Response | null> {
+  // Management token must never be accepted for inference calls.
+  if (isManagementBearerTokenRequest(request)) {
+    return errorResponse(HTTP_STATUS.UNAUTHORIZED, "Invalid API key");
+  }
+
   // Any presented credential that validates is accepted — a stale Bearer next
   // to a valid x-api-key must not 401 here when `clientApiPolicy` admitted it.
   const { apiKey: apiKeyRaw, valid } = await resolveClientApiKey(request);

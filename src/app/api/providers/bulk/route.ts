@@ -33,7 +33,7 @@ import { getProxyForLevel } from "@/lib/db/settings";
 import { resolveProxyForProvider } from "@/lib/db/proxies";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
-import { rejectDisallowedBpRouteProvider } from "@/lib/providers/bpRouteHardLockGuard";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 // POST /api/providers/bulk — create multiple API-key connections for a single provider.
 // Partial-failure semantics: each entry succeeds or fails independently; the
@@ -68,9 +68,6 @@ export async function POST(request: Request) {
 
   const retirementResponse = rejectRetiredCommonChatGptWebProvider(provider);
   if (retirementResponse) return retirementResponse;
-
-  const hardLockResponse = rejectDisallowedBpRouteProvider(provider);
-  if (hardLockResponse) return hardLockResponse;
 
   const isManagedOrCompatible =
     isManagedProviderConnectionId(provider) ||
@@ -238,6 +235,7 @@ export async function POST(request: Request) {
 }
 
 async function syncToCloudIfEnabled() {
+  void notifyGatewayBpCatalogChanged();
   try {
     const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;

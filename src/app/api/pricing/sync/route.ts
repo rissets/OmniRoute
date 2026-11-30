@@ -52,7 +52,10 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
 
   try {
-    const { getSyncStatus } = await import("@/lib/pricingSync");
+    const { ensureGatewayBpPricingFresh, getSyncStatus } = await import("@/lib/pricingSync");
+    // Mirror Gateway BP tariffs (the ones the ledger actually bills) before
+    // reporting status, so Pricing never shows 0 for a model the router prices.
+    await ensureGatewayBpPricingFresh();
     return NextResponse.json(getSyncStatus());
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

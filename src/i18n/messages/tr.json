@@ -2108,7 +2108,9 @@
       "tierAffinity": "Katman uyumu",
       "specificityMatch": "Özgüllük",
       "contextAffinity": "Bağlam",
-      "resetWindowAffinity": "Sıfırlama penceresi"
+      "resetWindowAffinity": "Sıfırlama penceresi",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kota {value}",
     "comboHealthLatencyValue": "Gecikme {value}ms",

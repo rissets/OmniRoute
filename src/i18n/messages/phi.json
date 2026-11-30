@@ -2108,7 +2108,9 @@
       "tierAffinity": "Pagkakaakma sa tier",
       "specificityMatch": "Espesipisidad",
       "contextAffinity": "Konteksto",
-      "resetWindowAffinity": "Panahon ng pag-reset"
+      "resetWindowAffinity": "Panahon ng pag-reset",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kota {value}",
     "comboHealthLatencyValue": "Latensiya {value}ms",

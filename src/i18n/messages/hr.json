@@ -2108,7 +2108,9 @@
       "tierAffinity": "Prikladnost razine",
       "specificityMatch": "Specifičnost",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Prozor resetiranja"
+      "resetWindowAffinity": "Prozor resetiranja",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Latencija {value} ms",

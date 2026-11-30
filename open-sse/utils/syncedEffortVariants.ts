@@ -32,6 +32,7 @@
 import { getCodexWireEfforts } from "@/shared/reasoning/codexEfforts.ts";
 import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardization.ts";
 import { isDevinLiteralModelIdProvider } from "./devinLiteralModelIds.ts";
+import { isDigiPodCatalogModel } from "./digipodCatalog.ts";
 
 /** Provider ids with dedicated `-{effort}` aliases — never synthesize another suffix layer. */
 export const SYNCED_EFFORT_SKIP_PROVIDERS = new Set(["glm", "glm-cn", "glmt"]);
@@ -108,7 +109,7 @@ export function shouldExposeSyncedEffortVariants(
   if (!model || typeof model !== "object") return false;
   const id = model.id;
   if (typeof id !== "string" || id.length === 0) return false;
-  if (model.owned_by === "combo") return false;
+  if (model.owned_by === "combo" || isDigiPodCatalogModel(id, model.owned_by)) return false;
   if (typeof model.owned_by === "string" && isSkippedEffortProvider(model.owned_by)) {
     return false;
   }

@@ -2108,7 +2108,9 @@
       "tierAffinity": "Uklopljenost tier-a",
       "specificityMatch": "Specifičnost",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Resetuj prozor"
+      "resetWindowAffinity": "Resetuj prozor",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvota {value}",
     "comboHealthLatencyValue": "Latencija {value}ms",

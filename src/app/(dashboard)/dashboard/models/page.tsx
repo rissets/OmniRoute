@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Button, Card, ConfirmModal, EmptyState, Skeleton } from "@/shared/components";
+import { isCuratedDashboardProvider } from "../providers/bpCuratedProviders";
 import CatalogBulkActionBar from "./CatalogBulkActionBar";
 import {
   BULK_CONFIRM_COMBO_THRESHOLD,
@@ -209,7 +210,9 @@ function useCatalogPageLoading(state: ReturnType<typeof useCatalogPageState>) {
     // Load models
     const fetchModels = async () => {
       try {
-        const response = await fetch("/api/models/catalog", { signal: controller.signal });
+        const response = await fetch("/api/models/catalog?configuredOnly=true", {
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error("catalog request failed");
         const payload: unknown = await response.json();
         const catalog =
@@ -280,12 +283,13 @@ function useCatalogPageLoading(state: ReturnType<typeof useCatalogPageState>) {
 
 function useCatalogPageOptions(state: ReturnType<typeof useCatalogPageState>) {
   const { models, combos, rawModelFilters, rawComboFilters } = state;
-  // Derived filter options for models
+  // Derived filter options for models. Scoped to the same curated provider set the
+  // Providers page shows, so this page can never offer a provider it cannot reach.
   const providerOptions = useMemo(
     () =>
-      [...new Map(models.map((m) => [m.providerId, m.provider])).entries()].sort(
-        ([left], [right]) => left.localeCompare(right)
-      ),
+      [...new Map(models.map((m) => [m.providerId, m.provider])).entries()]
+        .filter(([id]) => isCuratedDashboardProvider(id))
+        .sort(([left], [right]) => left.localeCompare(right)),
     [models]
   );
   const typeOptions = useMemo(

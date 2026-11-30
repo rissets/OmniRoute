@@ -2108,7 +2108,9 @@
       "tierAffinity": "የደረጃ ተስማሚነት",
       "specificityMatch": "ዝርዝርነት",
       "contextAffinity": "አውድ",
-      "resetWindowAffinity": "የዳግም ማስጀመሪያ የጊዜ መስኮት"
+      "resetWindowAffinity": "የዳግም ማስጀመሪያ የጊዜ መስኮት",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "ኮታ {value}",
     "comboHealthLatencyValue": "መዘግየት {value}ms",

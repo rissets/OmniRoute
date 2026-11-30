@@ -2,6 +2,7 @@ import {
   listProviderOutputOverrides,
   persistOutputTokenOverride,
 } from "@/lib/providerModels/outputTokenOverrides";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 import {
   getCustomModels,
   getAllCustomModels,
@@ -205,6 +206,7 @@ export async function POST(request) {
         ...(endpointCapabilitySource ? { endpointCapabilitySource } : {}),
       }
     );
+    void notifyGatewayBpCatalogChanged();
     return Response.json({ model });
   } catch (error) {
     console.error("Error adding provider model:", error);
@@ -392,6 +394,7 @@ export async function PUT(request) {
       );
     }
 
+    void notifyGatewayBpCatalogChanged();
     return Response.json({
       model,
       ...persistOutputTokenOverride(provider, modelId, maxOutputTokenOverride),
@@ -489,6 +492,7 @@ export async function PATCH(request) {
             ).assignedAliases,
           };
 
+    void notifyGatewayBpCatalogChanged();
     return Response.json({
       ok: true,
       updated: modelIds.length,
@@ -587,6 +591,7 @@ export async function DELETE(request) {
     }
 
     const removedAliases = await deleteManagedAvailableModelAliases(provider, [modelId]);
+    void notifyGatewayBpCatalogChanged();
     return Response.json({ removed, aliasChanges: { removed: removedAliases, assigned: [] } });
   } catch (error) {
     console.error("Error removing provider model:", error);

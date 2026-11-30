@@ -2108,7 +2108,9 @@
       "tierAffinity": "Adequação do escalão",
       "specificityMatch": "Especificidade",
       "contextAffinity": "Contexto",
-      "resetWindowAffinity": "Janela de reposição"
+      "resetWindowAffinity": "Janela de reposição",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Quota {value}",
     "comboHealthLatencyValue": "Latência {value}ms",

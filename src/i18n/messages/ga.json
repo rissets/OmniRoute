@@ -2108,7 +2108,9 @@
       "tierAffinity": "Oiriúnacht don tsraith",
       "specificityMatch": "Sainiúlacht",
       "contextAffinity": "Comhthéacs",
-      "resetWindowAffinity": "Tréimhse athshocraithe"
+      "resetWindowAffinity": "Tréimhse athshocraithe",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Cuóta {value}",
     "comboHealthLatencyValue": "Moill {value}ms",

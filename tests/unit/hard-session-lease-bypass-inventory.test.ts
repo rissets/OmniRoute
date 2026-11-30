@@ -96,7 +96,6 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/embeddings/service.ts": 5,
     // Meeting completion selects only policy-attested connection IDs through the
     // canonical quota-preflight picker, whose unmanaged path excludes active leases (B).
-    "src/lib/bpbatam/meetingCompletion.ts": 1,
     "src/lib/images/adobeFireflyEdit.ts": 1,
     // PR #11390: second site is the generic derived-provider listing fallback —
     // read-only key presence probe used to decide whether a configured chat
@@ -182,6 +181,7 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/oauth/kiro/auto-import/route.ts": 2,
     "src/app/api/oauth/kiro/import/route.ts": 1,
     "src/app/api/oauth/kiro/social-exchange/route.ts": 1,
+    "src/app/api/operator-pool/route.ts": 1, // Authenticated operator sync; selects active DigiPod connection IDs only.
     "src/app/api/playground/simulate-route/route.ts": 1,
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
@@ -225,9 +225,6 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/v1beta/models/route.ts": 1,
     "src/instrumentation-node.ts": 1,
     "src/lib/a2a/skills/providerDiscovery.ts": 1,
-    // wireIdentity re-reads the attested/selected connection only to validate its
-    // active state and transport before dispatch; it never chooses credentials (C).
-    "src/lib/bpbatam/meetingCompletion.ts": 1,
     "src/lib/chaos/chaosExecutor.ts": 1,
     "src/lib/cloudAgent/api.ts": 1,
     "src/lib/cloudSync.ts": 1,

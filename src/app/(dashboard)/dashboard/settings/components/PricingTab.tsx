@@ -17,6 +17,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import InfoTooltip from "@/shared/components/InfoTooltip";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import { isCuratedDashboardProvider } from "../../providers/bpCuratedProviders";
 import { FilterSelect, HeroStat, SyncMini } from "./PricingTabHelpers";
 
 type CoverageFilter = "all" | "lt50" | "gte50lt100" | "full";
@@ -56,6 +57,8 @@ interface PricingCatalogModel {
 interface PricingCatalogProvider {
   id: string;
   alias: string;
+  name?: string;
+  displayPrefix?: string;
   authType: string;
   format: string;
   modelCount: number;
@@ -85,10 +88,10 @@ type PricingBundle = {
 };
 
 async function fetchPricingBundle(): Promise<PricingBundle> {
-  const [catalogRes, pricingRes, syncRes] = await Promise.all([
+  const syncRes = await fetch("/api/pricing/sync");
+  const [catalogRes, pricingRes] = await Promise.all([
     fetch("/api/pricing/models"),
     fetch("/api/pricing?includeSources=1"),
-    fetch("/api/pricing/sync"),
   ]);
   const bundle: PricingBundle = {};
   if (catalogRes.ok) {
@@ -179,13 +182,18 @@ export default function PricingTab() {
 
   const allProviders = useMemo(() => {
     return Object.entries(catalog)
+      .filter(
+        ([alias, info]) =>
+          isCuratedDashboardProvider(info.id) ||
+          isCuratedDashboardProvider(info.displayPrefix || alias)
+      )
       .map(([alias, info]) => {
-        const pricingKey = info.pricingKey || alias;
+        const pricingKey = info.pricingKey || info.displayPrefix || alias;
         return {
           ...info,
           alias,
           pricingKey,
-          pricedModels: pricingData[pricingKey] ? Object.keys(pricingData[pricingKey]).length : 0,
+          pricedModels: info.models.filter(({ id }) => pricingData[pricingKey]?.[id]).length,
         };
       })
       .sort((left, right) => right.modelCount - left.modelCount);
@@ -197,6 +205,9 @@ export default function PricingTab() {
       return (
         matchesSearch(provider.alias, searchQuery) ||
         matchesSearch(provider.id, searchQuery) ||
+        matchesSearch(provider.name, searchQuery) ||
+        matchesSearch(provider.displayPrefix, searchQuery) ||
+        matchesSearch(provider.pricingKey, searchQuery) ||
         provider.models.some(
           (model) => matchesSearch(model.id, searchQuery) || matchesSearch(model.name, searchQuery)
         )
@@ -268,12 +279,12 @@ export default function PricingTab() {
 
   const stats = useMemo(() => {
     const totalModels = allProviders.reduce((sum, provider) => sum + provider.modelCount, 0);
-    const pricedCount = Object.values(pricingData).reduce(
-      (sum, models) => sum + Object.keys(models).length,
-      0
-    );
-    const overriddenCount = Object.values(pricingSources).reduce(
-      (sum, models) => sum + Object.values(models).filter((source) => source === "user").length,
+    const pricedCount = allProviders.reduce((sum, provider) => sum + provider.pricedModels, 0);
+    const overriddenCount = allProviders.reduce(
+      (sum, provider) =>
+        sum +
+        provider.models.filter(({ id }) => pricingSources[provider.pricingKey]?.[id] === "user")
+          .length,
       0
     );
     return {
@@ -282,7 +293,7 @@ export default function PricingTab() {
       pricedCount,
       overriddenCount,
     };
-  }, [allProviders, pricingData, pricingSources]);
+  }, [allProviders, pricingSources]);
 
   const displayProviders = useMemo(() => {
     const base = selectedProvider
@@ -829,14 +840,18 @@ function ProviderSection({
             className={`text-text-muted transition-transform ${isExpanded ? "rotate-90" : ""}`}
           />
           <div className="w-7 h-7 rounded-md flex items-center justify-center overflow-hidden shrink-0 bg-bg-subtle">
-            <ProviderIcon providerId={provider.id} size={28} type="color" />
+            <ProviderIcon
+              providerId={provider.displayPrefix || provider.id}
+              size={28}
+              type="color"
+            />
           </div>
           <div className="min-w-0 flex items-center gap-2">
             <span className="font-semibold text-sm truncate">
-              {provider.id.charAt(0).toUpperCase() + provider.id.slice(1)}
+              {provider.name || provider.id.charAt(0).toUpperCase() + provider.id.slice(1)}
             </span>
             <span className="text-text-muted text-[11px] truncate">
-              ({provider.alias.toUpperCase()})
+              ({(provider.displayPrefix || provider.pricingKey || provider.alias).toUpperCase()})
             </span>
           </div>
           <Badge

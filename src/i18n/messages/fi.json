@@ -2108,7 +2108,9 @@
       "tierAffinity": "Tasosopivuus",
       "specificityMatch": "Spesifisyys",
       "contextAffinity": "Konteksti",
-      "resetWindowAffinity": "Nollausikkuna"
+      "resetWindowAffinity": "Nollausikkuna",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kiintiö {value}",
     "comboHealthLatencyValue": "Viive {value}ms",

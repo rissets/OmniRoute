@@ -2108,7 +2108,9 @@
       "tierAffinity": "टियर फिट",
       "specificityMatch": "विशिष्टता",
       "contextAffinity": "संदर्भ",
-      "resetWindowAffinity": "रीसेट विंडो"
+      "resetWindowAffinity": "रीसेट विंडो",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "कोटा {value}",
     "comboHealthLatencyValue": "विलंबता {value}ms",

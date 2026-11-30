@@ -1,4 +1,3 @@
-import { managedPolicy, projectedPrimaryMediaAccess } from "@/lib/bpbatam/offers";
 /**
  * API Key Policy Enforcement — Shared middleware for all /v1/* endpoints.
  *
@@ -398,8 +397,7 @@ async function validateStandardRoutingTarget(
   if (
     !requestedComboName &&
     hasModelRestrictions &&
-    !(await isModelAllowedForKey(apiKey, modelStr)) &&
-    !(await projectedPrimaryMediaAccess(apiKeyInfo, new URL(request.url).pathname, modelStr))
+    !(await isModelAllowedForKey(apiKey, modelStr))
   ) {
     return policyErrorResponse(
       request,
@@ -659,8 +657,6 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
   }
   if (requestedComboName || !hasModelRestrictions) return null;
   if (await isModelAllowedForKey(apiKey, modelStr)) return null;
-  if (await projectedPrimaryMediaAccess(apiKeyInfo, new URL(request.url).pathname, modelStr))
-    return null;
   return policyErrorResponse(
     request,
     HTTP_STATUS.FORBIDDEN,
@@ -857,12 +853,6 @@ export async function checkApiKeyAuthorization(
   apiKeyInfo: ApiKeyMetadata,
   modelStr: string
 ): Promise<Response | null> {
-  const managedRejection = await managedPolicy(
-    apiKeyInfo.id,
-    new URL(request.url).pathname,
-    modelStr
-  );
-  if (managedRejection) return managedRejection;
   const context = { request, apiKey, apiKeyInfo, modelStr };
   return (
     validateKeyStatus(context) ??
@@ -981,12 +971,6 @@ export async function enforceApiKeyPolicy(
     return { apiKey, apiKeyInfo: null, rejection: unresolvedScopedKeyRejection(selfLoopScope) };
   }
 
-  const managedRejection = await managedPolicy(
-    apiKeyInfo.id,
-    new URL(request.url).pathname,
-    modelStr
-  );
-  if (managedRejection) return { apiKey, apiKeyInfo, rejection: managedRejection };
   const context = { request, apiKey, apiKeyInfo, modelStr };
   const statusRejection = validateKeyStatus(context);
   if (statusRejection) return { apiKey, apiKeyInfo, rejection: statusRejection };

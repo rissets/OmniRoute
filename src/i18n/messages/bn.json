@@ -2108,7 +2108,9 @@
       "tierAffinity": "টিয়ার ফিট",
       "specificityMatch": "নির্দিষ্টতা",
       "contextAffinity": "কনটেক্সট",
-      "resetWindowAffinity": "রিসেট উইন্ডো"
+      "resetWindowAffinity": "রিসেট উইন্ডো",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "কোটা {value}",
     "comboHealthLatencyValue": "ল্যাটেন্সি {value}ms",

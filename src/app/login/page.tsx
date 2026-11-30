@@ -39,7 +39,7 @@ export default function LoginPage() {
       const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
 
       try {
-        const res = await fetch(`${baseUrl}/api/settings/require-login`, {
+        const res = await fetch(`${baseUrl}${withBasePath("/api/settings/require-login")}`, {
           signal: controller.signal,
         });
         clearTimeout(timeoutId);
@@ -79,7 +79,7 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(withBasePath("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
@@ -259,7 +259,7 @@ export default function LoginPage() {
                     variant="primary"
                     icon="login"
                     className="w-full h-11 text-sm font-medium"
-                    onClick={() => (window.location.href = "/api/auth/oidc/login")}
+                    onClick={() => (window.location.href = withBasePath("/api/auth/oidc/login"))}
                   >
                     {t("continueWithOidc")}
                   </Button>
@@ -296,7 +296,9 @@ export default function LoginPage() {
                         variant="secondary"
                         icon="login"
                         className="w-full h-11 text-sm font-medium"
-                        onClick={() => (window.location.href = "/api/auth/oidc/login")}
+                        onClick={() =>
+                          (window.location.href = withBasePath("/api/auth/oidc/login"))
+                        }
                       >
                         {t("continueWithOidc")}
                       </Button>
@@ -308,7 +310,7 @@ export default function LoginPage() {
               {!oidcEnabled && (
                 <div className="mt-6 pt-6 border-t border-border">
                   <a
-                    href="/forgot-password"
+                    href={withBasePath("/forgot-password")}
                     className="text-sm text-text-muted hover:text-primary transition-colors"
                   >
                     {t("forgotPassword")}

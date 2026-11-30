@@ -34,6 +34,7 @@ import { extendCodexGpt56EffortValues } from "@/shared/reasoning/effortStandardi
 import { supportsXHighEffort } from "../config/providerModels.ts";
 import { isAntigravityClaudeTierFamilyBase } from "./antigravityLiteralModelIds.ts";
 import { isDevinLiteralModelIdProvider } from "./devinLiteralModelIds.ts";
+import { isDigiPodCatalogModel } from "./digipodCatalog.ts";
 
 /** Base reasoning-effort levels advertised for every effort-capable Claude model. */
 export const CLAUDE_EFFORT_VARIANT_LEVELS = ["low", "medium", "high"] as const;
@@ -103,7 +104,7 @@ export function shouldExposeClaudeEffortVariants(
   if (!model || typeof model !== "object") return false;
   const id = model.id;
   if (typeof id !== "string" || id.length === 0) return false;
-  if (model.owned_by === "combo") return false;
+  if (model.owned_by === "combo" || isDigiPodCatalogModel(id, model.owned_by)) return false;
   if (id.startsWith(NO_THINKING_PREFIX)) return false;
   if (CLAUDE_EFFORT_SUFFIX_RE.test(id)) return false;
 

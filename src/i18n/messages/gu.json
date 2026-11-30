@@ -2108,7 +2108,9 @@
       "tierAffinity": "સ્તર યોગ્યતા",
       "specificityMatch": "વિશિષ્ટતા",
       "contextAffinity": "સંદર્ભ",
-      "resetWindowAffinity": "રીસેટ વિન્ડો"
+      "resetWindowAffinity": "રીસેટ વિન્ડો",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "ક્વોટા {value}",
     "comboHealthLatencyValue": "લેટન્સી {value}ms",

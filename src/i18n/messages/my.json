@@ -2108,7 +2108,9 @@
       "tierAffinity": "အဆင့်နှင့် ကိုက်ညီမှု",
       "specificityMatch": "တိကျသီးသန့်မှု",
       "contextAffinity": "ဆက်စပ်အကြောင်းအရာ",
-      "resetWindowAffinity": "ပြန်လည်သတ်မှတ်ချိန်ကာလ"
+      "resetWindowAffinity": "ပြန်လည်သတ်မှတ်ချိန်ကာလ",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "ခွဲတမ်း {value}",
     "comboHealthLatencyValue": "တုံ့ပြန်ကြာချိန် {value}ms",

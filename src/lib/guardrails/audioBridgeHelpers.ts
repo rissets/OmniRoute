@@ -4,6 +4,7 @@ import { AUDIO_TRANSCRIPTION_PROVIDERS } from "@omniroute/open-sse/config/audioR
 import { detectMediaParts } from "@omniroute/open-sse/utils/mediaParts";
 
 import { getRuntimePorts } from "@/lib/runtime/ports";
+import { normalizeBasePath } from "@/shared/utils/basePath";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 
@@ -302,8 +303,9 @@ async function sendAudioTranscriptionRequest(
     // Scope the sub-request to the caller's key: honored only alongside the
     // self-loop bearer, so it can only narrow access (see enforceApiKeyPolicy).
     if (config.keyScope) headers[SELF_LOOP_KEY_ID_HEADER] = config.keyScope.apiKeyId;
+    const basePath = normalizeBasePath(process.env.OMNIROUTE_BASE_PATH);
     const response = await (deps.fetchImpl ?? fetch)(
-      `http://localhost:${port}/v1/audio/transcriptions`,
+      `http://localhost:${port}${basePath}/v1/audio/transcriptions`,
       { method: "POST", signal, headers, body: multipartBody }
     );
     if (!response.ok) {

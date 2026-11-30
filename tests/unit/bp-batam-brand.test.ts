@@ -65,9 +65,8 @@ test("home does not render sponsor campaigns", () => {
   const src = read("src/app/(dashboard)/home/page.tsx");
   assert.doesNotMatch(
     src,
-    /<(?:KimiSponsorBanner|CheaperInferenceSponsorBanner|VscodeCopilotBanner|NewsBanner)/
+    /<(?:KimiSponsorBanner|CheaperInferenceSponsorBanner|VscodeCopilotBanner|NewsBanner|BpBatamServiceBanner)/
   );
-  assert.match(src, /<BpBatamServiceBanner/);
 });
 
 test("HTTP response header names keep the interoperable protocol contract", () => {

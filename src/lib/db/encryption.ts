@@ -170,6 +170,29 @@ export function isEncryptionEnabled(): boolean {
   return !!ensureSecretLoaded();
 }
 
+export function isStrictStorageEncryptionEnabled(): boolean {
+  const explicit = process.env.OMNIROUTE_REQUIRE_ENCRYPTION?.trim().toLowerCase();
+  if (explicit === "true" || explicit === "1") return true;
+  if (explicit === "false" || explicit === "0") return false;
+  if (process.env.NODE_ENV === "production") {
+    return process.env.OMNIROUTE_ALLOW_PLAINTEXT_STORAGE?.trim().toLowerCase() !== "true";
+  }
+  return false;
+}
+
+export function assertStorageEncryptionConfigured(): void {
+  if (!isEncryptionEnabled()) {
+    throw new Error(
+      "STORAGE_ENCRYPTION_KEY_REQUIRED: STORAGE_ENCRYPTION_KEY must be configured before storing provider credentials"
+    );
+  }
+}
+
+export function _resetEncryptionKeyCacheForTest(): void {
+  _staticKey = null;
+  _legacyDynamicKey = null;
+}
+
 /**
  * Loud production warning when STORAGE_ENCRYPTION_KEY is unset.
  *
@@ -224,6 +247,9 @@ export function encrypt(plaintext: string | null | undefined): string | null | u
 
   const key = getStaticKey();
   if (!key) {
+    if (isStrictStorageEncryptionEnabled()) {
+      assertStorageEncryptionConfigured();
+    }
     console.warn(
       "[Encryption] STORAGE_ENCRYPTION_KEY not set. Storing plaintext (passthrough mode)."
     );
@@ -373,9 +399,8 @@ export function encryptConnectionFields<T extends ConnectionFields | null | unde
   if (conn.refreshToken) conn.refreshToken = encrypt(conn.refreshToken);
   if (conn.idToken) conn.idToken = encrypt(conn.idToken);
   if (conn.providerSpecificData) {
-    conn.providerSpecificData = mapProviderSpecificDataSecrets(
-      conn.providerSpecificData,
-      (value) => encrypt(value)
+    conn.providerSpecificData = mapProviderSpecificDataSecrets(conn.providerSpecificData, (value) =>
+      encrypt(value)
     );
   }
   return conn;

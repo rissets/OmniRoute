@@ -2108,7 +2108,9 @@
       "tierAffinity": "Sobivus tasandiga",
       "specificityMatch": "Spetsiifilisus",
       "contextAffinity": "Kontekst",
-      "resetWindowAffinity": "Lähtestamisaken"
+      "resetWindowAffinity": "Lähtestamisaken",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Kvoot {value}",
     "comboHealthLatencyValue": "Latentsus {value} ms",

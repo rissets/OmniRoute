@@ -1,5 +1,3 @@
-import { recordGovernedDispatch } from "@/lib/bpbatam/context";
-import { governedInference } from "@/lib/bpbatam/inference";
 import { z } from "zod";
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { callCloudWithMachineId } from "@/shared/utils/cloud";
@@ -215,7 +213,6 @@ async function dispatchPOST(request) {
               return finishAdmission(keyPolicy.rejection);
             }
 
-            recordGovernedDispatch();
             const selfHostedResponse = await handleSelfHostedCompletions(request, parsedBody);
             if (selfHostedResponse) {
               return finishAdmission(selfHostedResponse);
@@ -361,5 +358,5 @@ async function dispatchPOST(request) {
 }
 
 export async function POST(request: Request) {
-  return governedInference(request, dispatchPOST);
+  return dispatchPOST(request);
 }

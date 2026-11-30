@@ -14,6 +14,7 @@ import { supportsFts5 } from "../db/migrationRunner";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { pickApiKeyForInternalUse } from "../db/apiKeys";
 import { getRuntimePorts } from "../runtime/ports";
+import { normalizeBasePath } from "@/shared/utils/basePath";
 import {
   estimateTokens,
   parseMetadata,
@@ -151,8 +152,9 @@ function buildFtsRows(apiKeyId: string, config: FtsColConfig): MemoryRow[] {
 // so this keeps working when an operator overrides PORT/API_PORT (#12745).
 function getRerankLoopbackUrl(): string {
   const { apiPort } = getRuntimePorts();
+  const basePath = normalizeBasePath(process.env.OMNIROUTE_BASE_PATH);
   // nosemgrep: javascript.lang.security.audit.non-literal-regexp.non-literal-regexp
-  return `http://127.0.0.1:${apiPort}/v1/rerank`;
+  return `http://127.0.0.1:${apiPort}${basePath}/v1/rerank`;
 }
 
 /**

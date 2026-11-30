@@ -34,6 +34,25 @@ test("catalog advertises claude effort variants by default", async () => {
   );
 });
 
+test("DigiPod keeps literal catalog IDs without synthesized Claude or synced effort variants", async () => {
+  const models = [
+    { id: "digipod/claude-fable-5.2", owned_by: "openai-compatible-chat-existing", type: "chat" },
+    { id: "digipod/custom", owned_by: "digipod", capabilities: { effort_tiers: ["high"] } },
+    { id: "digipod/native-high", owned_by: "digipod" },
+    { id: "hellodigi/claude-opus-4-7", owned_by: "hellodigi", type: "chat" },
+  ];
+  const out = await applyCatalogPostFilters(new Request("http://localhost/v1/models"), models, {
+    connections: [],
+    prefixMode: "dual",
+    aliasToProviderId: {},
+    hideNoThinkVariants: true,
+  });
+  assert.deepEqual(
+    out.map((m) => m.id),
+    models.map((m) => m.id)
+  );
+});
+
 test("catalog filters claude effort variants when the flag is set", async () => {
   setFeatureFlagOverride("OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS", "true");
   const out = await applyCatalogPostFilters(

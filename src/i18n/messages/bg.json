@@ -2108,7 +2108,9 @@
       "tierAffinity": "Пригодност за нивото",
       "specificityMatch": "Специфичност",
       "contextAffinity": "Контекст",
-      "resetWindowAffinity": "Прозорец за нулиране"
+      "resetWindowAffinity": "Прозорец за нулиране",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "Квота {value}",
     "comboHealthLatencyValue": "Латентност {value}ms",

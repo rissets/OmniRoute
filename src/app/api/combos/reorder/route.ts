@@ -6,6 +6,7 @@ import { syncToCloud } from "@/lib/cloudSync";
 import { reorderCombosSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { notifyGatewayBpCatalogChanged } from "@/lib/gatewayBp/catalogNotify";
 
 // POST /api/combos/reorder - Persist combo ordering
 export async function POST(request) {
@@ -44,6 +45,7 @@ export async function POST(request) {
 }
 
 async function syncToCloudIfEnabled() {
+  void notifyGatewayBpCatalogChanged();
   try {
     const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;

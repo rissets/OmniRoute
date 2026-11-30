@@ -1,4 +1,3 @@
-import { governedInference } from "@/lib/bpbatam/inference";
 import {
   handleAdobeFireflyImageGeneration,
   handleCodexImageEdit,
@@ -1154,5 +1153,5 @@ async function postHandler(request: Request, _context?: unknown) {
 const dispatchPOST = postHandler;
 
 export async function POST(request: Request) {
-  return governedInference(request, dispatchPOST);
+  return dispatchPOST(request);
 }

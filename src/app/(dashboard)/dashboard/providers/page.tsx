@@ -77,6 +77,14 @@ import HighlightableProviderCard from "./components/HighlightableProviderCard";
 import ProviderCountBadge from "./components/ProviderCountBadge";
 import ProviderSummaryCard from "./components/ProviderSummaryCard";
 import DeprecatedProviderBanner from "./components/DeprecatedProviderBanner";
+import OperatorPoolSyncPanel from "./components/OperatorPoolSyncPanel";
+import { getProviderServiceKinds } from "@/lib/providers/serviceKindIndex";
+import {
+  CURATED_APIKEY_PROVIDER_IDS,
+  PROVIDER_SYNC_DEFAULT_NODE,
+  filterCuratedProviderEntries,
+  isCuratedDashboardProvider,
+} from "./bpCuratedProviders";
 import {
   buildCompactProviderEntriesForPage,
   getCompactProviderAuthType,
@@ -110,10 +118,6 @@ function dedupeProviderEntries(entries: DashboardProviderEntry[]): DashboardProv
     seen.add(entry.providerId);
     return true;
   });
-}
-
-function providerEntryHasFree(entry: DashboardProviderEntry): boolean {
-  return entry.provider.hasFree === true;
 }
 
 type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
@@ -231,7 +235,6 @@ function ProvidersPageContent() {
   const router = useRouter();
   const [connections, setConnections] = useState<any[]>([]);
   const [providerNodes, setProviderNodes] = useState<any[]>([]);
-  const [bpRouteProviderHardLock, setBpRouteProviderHardLock] = useState(true);
   const [ccCompatibleProviderEnabled, setCcCompatibleProviderEnabled] = useState(false);
   const [blockedProviders, setBlockedProviders] = useState<string[]>([]);
   const [expirations, setExpirations] = useState<any>(null);
@@ -240,6 +243,9 @@ function ProvidersPageContent() {
   const [loading, setLoading] = useState(true);
   const [showAllProviders, setShowAllProviders] = useState(false);
   const [showAddCompatibleModal, setShowAddCompatibleModal] = useState(false);
+  const [compatibleInitialValues, setCompatibleInitialValues] = useState<
+    Partial<{ name: string; prefix: string; baseUrl: string; apiType: string }> | undefined
+  >(undefined);
   const [showAddAnthropicCompatibleModal, setShowAddAnthropicCompatibleModal] = useState(false);
   const [showAddCcCompatibleModal, setShowAddCcCompatibleModal] = useState(false);
   const [showImportFromFileModal, setShowImportFromFileModal] = useState(false);
@@ -271,12 +277,10 @@ function ProvidersPageContent() {
   };
   const showSection = (category: string) => {
     const normalizedCategory = sectionCategoryAliases[category] ?? category;
-    return shouldShowProviderSection(
-      normalizedCategory,
-      activeCategory,
-      showFreeOnly,
-      bpRouteProviderHardLock
-    );
+    if (normalizedCategory !== "apikey" && normalizedCategory !== "compatible") {
+      return false;
+    }
+    return shouldShowProviderSection(normalizedCategory, activeCategory, showFreeOnly);
   };
   const t = useTranslations("providers");
   const tc = useTranslations("common");
@@ -314,7 +318,6 @@ function ProvidersPageContent() {
         const data = await loadProviderPageData();
         setConnections(data.connections);
         setProviderNodes(data.providerNodes);
-        setBpRouteProviderHardLock(data.bpRouteProviderHardLock);
         setCcCompatibleProviderEnabled(data.ccCompatibleProviderEnabled);
         if (data.expirations) setExpirations(data.expirations);
         if (data.blockedProviders) setBlockedProviders(data.blockedProviders);
@@ -550,16 +553,12 @@ function ProvidersPageContent() {
 
   const compatibleProviderGroups = useMemo(
     () =>
-      buildCompatibleProviderGroups(
-        providerNodes,
-        {
-          openaiCompatibleName: t("openaiCompatibleName"),
-          anthropicCompatibleName: t("anthropicCompatibleName"),
-          claudeCodeCompatibleName: ccCompatibleLabel,
-        },
-        { hardLock: bpRouteProviderHardLock }
-      ),
-    [bpRouteProviderHardLock, ccCompatibleLabel, providerNodes, t]
+      buildCompatibleProviderGroups(providerNodes, {
+        openaiCompatibleName: t("openaiCompatibleName"),
+        anthropicCompatibleName: t("anthropicCompatibleName"),
+        claudeCodeCompatibleName: ccCompatibleLabel,
+      }),
+    [ccCompatibleLabel, providerNodes, t]
   );
   const compatibleProviders = compatibleProviderGroups.openai;
   const anthropicCompatibleProviders = compatibleProviderGroups.anthropic;
@@ -573,7 +572,9 @@ function ProvidersPageContent() {
   );
   const isCompactProviderDisplay = effectiveProviderDisplayMode === "compact";
 
-  const oauthProviderEntriesAll = buildStaticProviderEntries("oauth", getProviderStats);
+  const oauthProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("oauth", getProviderStats)
+  );
   const oauthProviderEntries = filterConfiguredProviderEntries(
     oauthProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -585,7 +586,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const rawNoAuthEntriesAll = buildStaticProviderEntries("no-auth", getProviderStats);
+  const rawNoAuthEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("no-auth", getProviderStats)
+  );
   // Partition rather than drop: blocked no-auth providers stay surfaced on the page
   // (rendered with a "Disabled" badge + Enable button) instead of silently vanishing,
   // which left users unable to find/restore a disabled no-auth provider (#5166/#5183).
@@ -604,8 +607,12 @@ function ProvidersPageContent() {
     connections
   );
 
-  const apiKeyProviderEntriesAll = buildStaticProviderEntries("apikey", getProviderStats);
-  const llmProviderEntriesAll = apiKeyProviderEntriesAll.filter(isPrimaryLlmProviderEntry);
+  const apiKeyProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("apikey", getProviderStats)
+  );
+  const llmProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) => isPrimaryLlmProviderEntry(entry) && CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
+  );
   const llmProviderEntries = filterConfiguredProviderEntries(
     llmProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -616,8 +623,10 @@ function ProvidersPageContent() {
     liveModelsByProviderId,
     connections
   );
-  const aggregatorProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
-    AGGREGATOR_PROVIDER_IDS.has(entry.providerId)
+  const aggregatorProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) =>
+      AGGREGATOR_PROVIDER_IDS.has(entry.providerId) &&
+      !CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
   );
   const aggregatorProviderEntries = filterConfiguredProviderEntries(
     aggregatorProviderEntriesAll,
@@ -629,8 +638,10 @@ function ProvidersPageContent() {
     liveModelsByProviderId,
     connections
   );
-  const imageProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
-    IMAGE_ONLY_PROVIDER_IDS.has(entry.providerId)
+  const imageProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) =>
+      IMAGE_ONLY_PROVIDER_IDS.has(entry.providerId) &&
+      !CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
   );
   const imageProviderEntries = filterConfiguredProviderEntries(
     imageProviderEntriesAll,
@@ -642,8 +653,10 @@ function ProvidersPageContent() {
     liveModelsByProviderId,
     connections
   );
-  const enterpriseProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
-    ENTERPRISE_CLOUD_PROVIDER_IDS.has(entry.providerId)
+  const enterpriseProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) =>
+      ENTERPRISE_CLOUD_PROVIDER_IDS.has(entry.providerId) &&
+      !CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
   );
   const enterpriseProviderEntries = filterConfiguredProviderEntries(
     enterpriseProviderEntriesAll,
@@ -655,8 +668,9 @@ function ProvidersPageContent() {
     liveModelsByProviderId,
     connections
   );
-  const videoProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
-    VIDEO_PROVIDER_IDS.has(entry.providerId)
+  const videoProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) =>
+      VIDEO_PROVIDER_IDS.has(entry.providerId) && !CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
   );
   const videoProviderEntries = filterConfiguredProviderEntries(
     videoProviderEntriesAll,
@@ -668,8 +682,10 @@ function ProvidersPageContent() {
     liveModelsByProviderId,
     connections
   );
-  const embeddingRerankProviderEntriesAll = apiKeyProviderEntriesAll.filter((entry) =>
-    EMBEDDING_RERANK_PROVIDER_IDS.has(entry.providerId)
+  const embeddingRerankProviderEntriesAll = apiKeyProviderEntriesAll.filter(
+    (entry) =>
+      EMBEDDING_RERANK_PROVIDER_IDS.has(entry.providerId) &&
+      !CURATED_APIKEY_PROVIDER_IDS.has(entry.providerId)
   );
   const embeddingRerankProviderEntries = filterConfiguredProviderEntries(
     embeddingRerankProviderEntriesAll,
@@ -682,7 +698,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const webCookieProviderEntriesAll = buildStaticProviderEntries("web-cookie", getProviderStats);
+  const webCookieProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("web-cookie", getProviderStats)
+  );
   const webCookieProviderEntries = filterConfiguredProviderEntries(
     webCookieProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -694,7 +712,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const localProviderEntriesAll = buildStaticProviderEntries("local", getProviderStats);
+  const localProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("local", getProviderStats)
+  );
   const localProviderEntries = filterConfiguredProviderEntries(
     localProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -706,7 +726,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const searchProviderEntriesAll = buildStaticProviderEntries("search", getProviderStats);
+  const searchProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("search", getProviderStats)
+  );
   const searchProviderEntries = filterConfiguredProviderEntries(
     searchProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -718,7 +740,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const audioProviderEntriesAll = buildStaticProviderEntries("audio", getProviderStats);
+  const audioProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("audio", getProviderStats)
+  );
   const audioProviderEntries = filterConfiguredProviderEntries(
     audioProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -730,7 +754,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const cloudAgentProviderEntriesAll = buildStaticProviderEntries("cloud-agent", getProviderStats);
+  const cloudAgentProviderEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("cloud-agent", getProviderStats)
+  );
   const cloudAgentProviderEntries = filterConfiguredProviderEntries(
     cloudAgentProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -742,7 +768,9 @@ function ProvidersPageContent() {
     connections
   );
 
-  const upstreamProxyEntriesAll = buildStaticProviderEntries("upstream-proxy", getProviderStats);
+  const upstreamProxyEntriesAll = filterCuratedProviderEntries(
+    buildStaticProviderEntries("upstream-proxy", getProviderStats)
+  );
   const upstreamProxyEntries = filterConfiguredProviderEntries(
     upstreamProxyEntriesAll,
     effectiveShowConfiguredOnly,
@@ -754,7 +782,7 @@ function ProvidersPageContent() {
     connections
   );
 
-  const compatibleProviderEntriesAll = [
+  const compatibleProviderEntriesAll = filterCuratedProviderEntries([
     ...compatibleProviders.map((provider) => ({
       providerId: provider.id,
       provider,
@@ -769,16 +797,14 @@ function ProvidersPageContent() {
       displayAuthType: "compatible" as const,
       toggleAuthType: "apikey" as const,
     })),
-    ...(bpRouteProviderHardLock
-      ? []
-      : ccCompatibleProviders.map((provider) => ({
-          providerId: provider.id,
-          provider,
-          stats: getProviderStats(provider.id, "apikey"),
-          displayAuthType: "compatible" as const,
-          toggleAuthType: "apikey" as const,
-        }))),
-  ];
+    ...ccCompatibleProviders.map((provider) => ({
+      providerId: provider.id,
+      provider,
+      stats: getProviderStats(provider.id, "apikey"),
+      displayAuthType: "compatible" as const,
+      toggleAuthType: "apikey" as const,
+    })),
+  ]);
   const compatibleProviderEntries = filterConfiguredProviderEntries(
     compatibleProviderEntriesAll,
     effectiveShowConfiguredOnly,
@@ -805,7 +831,7 @@ function ProvidersPageContent() {
     ...staticProviderEntriesAll,
     ...compatibleProviderEntriesAll,
   ]);
-  const freeSectionEntriesAll = dashboardProviderEntriesAll.filter(providerEntryHasFree);
+  const freeSectionEntriesAll: DashboardProviderEntry[] = [];
   const freeSectionEntries = filterConfiguredProviderEntries(
     freeSectionEntriesAll,
     effectiveShowConfiguredOnly,
@@ -838,13 +864,8 @@ function ProvidersPageContent() {
     .filter((e) => e.toggleAuthType === "oauth")
     .filter((e) => !IDE_PROVIDER_IDS.has(e.providerId));
 
-  // Web Fetch providers: filter across all entries by serviceKinds
-  const webFetchEntriesAll = dedupeProviderEntries(
-    [...staticProviderEntriesAll, ...compatibleProviderEntriesAll].filter((e) => {
-      const p = e.provider as DashboardProviderInfo & { serviceKinds?: string[] };
-      return p.serviceKinds?.includes("webFetch") === true;
-    }) as DashboardProviderEntry[]
-  );
+  // Web Fetch providers: excluded on the curated BP Batam providers view
+  const webFetchEntriesAll: DashboardProviderEntry[] = [];
   const webFetchEntries = filterConfiguredProviderEntries(
     webFetchEntriesAll,
     effectiveShowConfiguredOnly,
@@ -857,65 +878,54 @@ function ProvidersPageContent() {
   );
   const visibleWebFetchEntries = resolveVisibleWebFetchEntries(webFetchEntries, activeCategory);
 
-  const compactProviderEntries = bpRouteProviderHardLock
-    ? compatibleProviderEntries
-    : buildCompactProviderEntriesForPage({
-        activeCategory,
-        showFreeOnly,
-        freeSectionEntries,
-        compatibleProviderEntries,
-        oauthProviderEntries,
-        ideProviderEntries,
-        noAuthEntries,
-        upstreamProxyEntries,
-        llmProviderEntries,
-        aggregatorProviderEntries,
-        enterpriseProviderEntries,
-        embeddingRerankProviderEntries,
-        imageProviderEntries,
-        videoProviderEntries,
-        webCookieProviderEntries,
-        searchProviderEntries,
-        webFetchEntries,
-        audioProviderEntries,
-        localProviderEntries,
-        cloudAgentProviderEntries,
-      });
+  const compactProviderEntries = buildCompactProviderEntriesForPage({
+    activeCategory,
+    showFreeOnly,
+    freeSectionEntries,
+    compatibleProviderEntries,
+    oauthProviderEntries,
+    ideProviderEntries,
+    noAuthEntries,
+    upstreamProxyEntries,
+    llmProviderEntries,
+    aggregatorProviderEntries,
+    enterpriseProviderEntries,
+    embeddingRerankProviderEntries,
+    imageProviderEntries,
+    videoProviderEntries,
+    webCookieProviderEntries,
+    searchProviderEntries,
+    webFetchEntries,
+    audioProviderEntries,
+    localProviderEntries,
+    cloudAgentProviderEntries,
+  }).filter((e) => isCuratedDashboardProvider(e.providerId));
 
-  const emptyStat = { configured: 0, total: 0 };
-  const summaryStats = bpRouteProviderHardLock
-    ? {
-        all: countConfigured(compatibleProviderEntriesAll),
-        free: emptyStat,
-        noauth: emptyStat,
-        oauth: emptyStat,
-        apikey: emptyStat,
-        compatible: countConfigured(compatibleProviderEntriesAll),
-        webcookie: emptyStat,
-        search: emptyStat,
-        audio: emptyStat,
-        local: emptyStat,
-        upstreamproxy: emptyStat,
-        cloudagent: emptyStat,
-        ide: emptyStat,
-        webfetch: emptyStat,
-      }
-    : {
-        all: countConfigured(dashboardProviderEntriesAll),
-        free: countConfigured(freeSectionEntriesAll),
-        noauth: countConfigured(noAuthEntriesAll),
-        oauth: countConfigured(oauthOnlyEntriesAll),
-        apikey: countConfigured(apiKeyProviderEntriesAll),
-        compatible: countConfigured(compatibleProviderEntriesAll),
-        webcookie: countConfigured(webCookieProviderEntriesAll),
-        search: countConfigured(searchProviderEntriesAll),
-        audio: countConfigured(audioProviderEntriesAll),
-        local: countConfigured(localProviderEntriesAll),
-        upstreamproxy: countConfigured(upstreamProxyEntriesAll),
-        cloudagent: countConfigured(cloudAgentProviderEntriesAll),
-        ide: countConfigured(ideProviderEntriesAll),
-        webfetch: countConfigured(webFetchEntriesAll),
-      };
+  const availableServiceKinds = new Set<string>();
+  for (const entry of dashboardProviderEntriesAll) {
+    const declared = (entry.provider as DashboardProviderInfo & { serviceKinds?: string[] })
+      .serviceKinds;
+    for (const kind of getProviderServiceKinds(entry.providerId, declared)) {
+      availableServiceKinds.add(kind);
+    }
+  }
+
+  const summaryStats = {
+    all: countConfigured(dashboardProviderEntriesAll),
+    free: countConfigured(freeSectionEntriesAll),
+    noauth: countConfigured(noAuthEntriesAll),
+    oauth: countConfigured(oauthOnlyEntriesAll),
+    apikey: countConfigured(apiKeyProviderEntriesAll),
+    compatible: countConfigured(compatibleProviderEntriesAll),
+    webcookie: countConfigured(webCookieProviderEntriesAll),
+    search: countConfigured(searchProviderEntriesAll),
+    audio: countConfigured(audioProviderEntriesAll),
+    local: countConfigured(localProviderEntriesAll),
+    upstreamproxy: countConfigured(upstreamProxyEntriesAll),
+    cloudagent: countConfigured(cloudAgentProviderEntriesAll),
+    ide: countConfigured(ideProviderEntriesAll),
+    webfetch: countConfigured(webFetchEntriesAll),
+  };
   if (loading) {
     return (
       <div className="flex flex-col gap-8">
@@ -931,71 +941,42 @@ function ProvidersPageContent() {
   return (
     <OpenRouterProviderStatsProvider entries={openRouterProviderStats}>
       <div className="flex flex-col gap-6">
-        {!bpRouteProviderHardLock && <DeprecatedProviderBanner />}
+        <DeprecatedProviderBanner />
+        <OperatorPoolSyncPanel />
 
         {showFirstProviderHint && (
           <Card padding="lg">
-            {bpRouteProviderHardLock ? (
-              <KitEmptyState
-                icon={<Icon name="hub" size={32} />}
-                title={providerText(
-                  t,
-                  "bpRouteEmptyTitle",
-                  "Connect an upstream Digi Route endpoint"
-                )}
-                description={providerText(
-                  t,
-                  "bpRouteEmptyDesc",
-                  "BP Route routes requests exclusively through OpenAI-compatible and Anthropic-compatible custom endpoints connected to Digi Route. Built-in providers are disabled."
-                )}
-                actions={
-                  <>
-                    <Button icon="add" onClick={() => setShowAddCompatibleModal(true)}>
-                      {t("addOpenAICompatible")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      icon="add"
-                      onClick={() => setShowAddAnthropicCompatibleModal(true)}
-                    >
-                      {t("addAnthropicCompatible")}
-                    </Button>
-                  </>
-                }
-              />
-            ) : (
-              <KitEmptyState
-                icon={<Icon name="dns" size={32} />}
-                title={t("addFirstProvider") || "Add your first provider"}
-                description={
-                  t("addFirstProviderDesc") ||
-                  "Connect an AI provider to start routing requests through BP Batam AI Gateway. You can use free providers, API keys, or OAuth accounts."
-                }
-                actions={
-                  <>
-                    <Button icon="add" onClick={() => router.push("/dashboard/providers/new")}>
-                      {providerText(t, "onboardingWizard", "Provider Onboarding Wizard")}
-                    </Button>
-                    <a
-                      href="/dashboard/help"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ variant: "outline" })}
-                    >
-                      <Icon name="help" size={16} />
-                      {t("learnMore") || "Learn more"}
-                    </a>
-                  </>
-                }
-              />
-            )}
+            <KitEmptyState
+              icon={<Icon name="dns" size={32} />}
+              title={t("addFirstProvider") || "Add your first provider"}
+              description={
+                t("addFirstProviderDesc") ||
+                "Connect an AI provider to start routing requests through BP Batam AI Gateway. You can use free providers, API keys, or OAuth accounts."
+              }
+              actions={
+                <>
+                  <Button icon="add" onClick={() => router.push("/dashboard/providers/new")}>
+                    {providerText(t, "onboardingWizard", "Provider Onboarding Wizard")}
+                  </Button>
+                  <a
+                    href="/dashboard/help"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    <Icon name="help" size={16} />
+                    {t("learnMore") || "Learn more"}
+                  </a>
+                </>
+              }
+            />
           </Card>
         )}
 
         <ProviderSummaryCard
-          hardLockEnabled={bpRouteProviderHardLock}
           activeCategory={activeCategory}
           activeServiceKind={activeServiceKind}
+          availableServiceKinds={availableServiceKinds}
           onServiceKindChange={setActiveServiceKind}
           disabledConfigured={connections.length === 0}
           displayMode={effectiveProviderDisplayMode}
@@ -1088,29 +1069,19 @@ function ProvidersPageContent() {
                   title={
                     <span className="flex items-center gap-2">
                       {t("compatibleProviders")}{" "}
-                      {!bpRouteProviderHardLock && (
-                        <span
-                          className="size-2.5 rounded-full bg-orange-500"
-                          title={t("compatibleLabel")}
-                        />
-                      )}
+                      <span
+                        className="size-2.5 rounded-full bg-orange-500"
+                        title={t("compatibleLabel")}
+                      />
                       <ProviderCountBadge {...countConfigured(compatibleProviderEntriesAll)} />
                     </span>
                   }
-                  description={
-                    bpRouteProviderHardLock
-                      ? providerText(
-                          t,
-                          "bpRouteCompatibleProvidersDesc",
-                          "Configure OpenAI-compatible and Anthropic-compatible custom endpoints connected to upstream Digi Route. Built-in providers are disabled in BP Route."
-                        )
-                      : t("compatibleProvidersDesc")
-                  }
+                  description={t("compatibleProvidersDesc")}
                   actions={
                     <div className="flex flex-wrap gap-2">
                       {(compatibleProviders.length > 0 ||
                         anthropicCompatibleProviders.length > 0 ||
-                        (!bpRouteProviderHardLock && ccCompatibleProviders.length > 0)) && (
+                        ccCompatibleProviders.length > 0) && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -1123,15 +1094,22 @@ function ProvidersPageContent() {
                           {testingMode === "compatible" ? t("testing") : t("testAll")}
                         </Button>
                       )}
-                      {!bpRouteProviderHardLock && ccCompatibleProviderEnabled && (
-                        <Button
-                          size="sm"
-                          icon="add"
-                          onClick={() => setShowAddCcCompatibleModal(true)}
-                        >
-                          {addCcCompatibleLabel}
-                        </Button>
-                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon="bolt"
+                        onClick={() => {
+                          setCompatibleInitialValues({
+                            name: PROVIDER_SYNC_DEFAULT_NODE.name,
+                            prefix: PROVIDER_SYNC_DEFAULT_NODE.prefix,
+                            baseUrl: PROVIDER_SYNC_DEFAULT_NODE.baseUrl,
+                            apiType: PROVIDER_SYNC_DEFAULT_NODE.apiType,
+                          });
+                          setShowAddCompatibleModal(true);
+                        }}
+                      >
+                        Setup DigiPod
+                      </Button>
                       <Button
                         size="sm"
                         icon="add"
@@ -1139,7 +1117,14 @@ function ProvidersPageContent() {
                       >
                         {t("addAnthropicCompatible")}
                       </Button>
-                      <Button size="sm" icon="add" onClick={() => setShowAddCompatibleModal(true)}>
+                      <Button
+                        size="sm"
+                        icon="add"
+                        onClick={() => {
+                          setCompatibleInitialValues(undefined);
+                          setShowAddCompatibleModal(true);
+                        }}
+                      >
                         {t("addOpenAICompatible")}
                       </Button>
                     </div>
@@ -1147,7 +1132,7 @@ function ProvidersPageContent() {
                 />
                 {compatibleProviders.length === 0 &&
                 anthropicCompatibleProviders.length === 0 &&
-                (bpRouteProviderHardLock || ccCompatibleProviders.length === 0) ? (
+                ccCompatibleProviders.length === 0 ? (
                   <KitEmptyState
                     compact
                     icon={<Icon name="extension" size={18} />}
@@ -1928,18 +1913,21 @@ function ProvidersPageContent() {
         <AddCompatibleProviderModal
           isOpen={showAddCompatibleModal}
           mode="openai"
-          hardLockEnabled={bpRouteProviderHardLock}
-          onClose={() => setShowAddCompatibleModal(false)}
+          initialValues={compatibleInitialValues}
+          onClose={() => {
+            setShowAddCompatibleModal(false);
+            setCompatibleInitialValues(undefined);
+          }}
           onCreated={(node) => {
             setProviderNodes((prev) => upsertProviderNodeById(prev, node));
             setShowAddCompatibleModal(false);
+            setCompatibleInitialValues(undefined);
             router.push(`/dashboard/providers/${node.id}`);
           }}
         />
         <AddCompatibleProviderModal
           isOpen={showAddAnthropicCompatibleModal}
           mode="anthropic"
-          hardLockEnabled={bpRouteProviderHardLock}
           onClose={() => setShowAddAnthropicCompatibleModal(false)}
           onCreated={(node) => {
             setProviderNodes((prev) => upsertProviderNodeById(prev, node));
@@ -1947,7 +1935,7 @@ function ProvidersPageContent() {
             router.push(`/dashboard/providers/${node.id}`);
           }}
         />
-        {!bpRouteProviderHardLock && ccCompatibleProviderEnabled && (
+        {ccCompatibleProviderEnabled && (
           <AddCompatibleProviderModal
             isOpen={showAddCcCompatibleModal}
             mode="cc"
@@ -1960,13 +1948,11 @@ function ProvidersPageContent() {
             }}
           />
         )}
-        {!bpRouteProviderHardLock && (
-          <ImportProvidersFromFileModal
-            isOpen={showImportFromFileModal}
-            onClose={() => setShowImportFromFileModal(false)}
-            onImported={async () => setConnections((await loadProviderPageData()).connections)}
-          />
-        )}
+        <ImportProvidersFromFileModal
+          isOpen={showImportFromFileModal}
+          onClose={() => setShowImportFromFileModal(false)}
+          onImported={async () => setConnections((await loadProviderPageData()).connections)}
+        />
         {/* Test Results Modal */}
         <Modal
           isOpen={!!testResults}

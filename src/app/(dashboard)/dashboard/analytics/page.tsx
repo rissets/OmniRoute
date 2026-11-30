@@ -6,16 +6,12 @@ import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import Icon from "@/shared/components/Icon";
 import { UsageAnalytics, CardSkeleton } from "@/shared/components";
-import EvalsTab from "../usage/components/EvalsTab";
 import CacheHealthTab from "./CacheHealthTab";
 import ComboHealthTab from "./ComboHealthTab";
-import ProviderUtilizationTab from "./ProviderUtilizationTab";
 import RouteExplainabilityTab from "./RouteExplainabilityTab";
-import SearchAnalyticsTab from "./SearchAnalyticsTab";
 import DiversityScoreCard from "./components/DiversityScoreCard";
 
-type AnalyticsTab =
-  "overview" | "evals" | "search" | "utilization" | "combo-health" | "cache-health" | "route-trace";
+type AnalyticsTab = "overview" | "combo-health" | "cache-health" | "route-trace";
 
 const ANALYTICS_TABS: Array<{
   id: AnalyticsTab;
@@ -24,9 +20,6 @@ const ANALYTICS_TABS: Array<{
   icon: string;
 }> = [
   { id: "overview", labelKey: "overview", label: "Overview", icon: "analytics" },
-  { id: "evals", labelKey: "evals", label: "Evals", icon: "science" },
-  { id: "search", labelKey: "search", label: "Search", icon: "travel_explore" },
-  { id: "utilization", labelKey: "utilization", label: "Utilization", icon: "monitoring" },
   {
     id: "combo-health",
     labelKey: "comboHealth",
@@ -52,15 +45,7 @@ function analyticsText(t: AnalyticsTranslator, key: string, fallback: string) {
 
 function normalizeTab(tab: string | null): AnalyticsTab {
   if (tab === "route-trace" || tab === "route-explain") return "route-trace";
-  if (
-    tab === "evals" ||
-    tab === "search" ||
-    tab === "utilization" ||
-    tab === "combo-health" ||
-    tab === "cache-health"
-  ) {
-    return tab;
-  }
+  if (tab === "combo-health" || tab === "cache-health") return tab;
   return "overview";
 }
 
@@ -110,9 +95,6 @@ function AnalyticsPageContent() {
               <DiversityScoreCard />
             </>
           ) : null}
-          {activeTab === "evals" ? <EvalsTab /> : null}
-          {activeTab === "search" ? <SearchAnalyticsTab /> : null}
-          {activeTab === "utilization" ? <ProviderUtilizationTab /> : null}
           {activeTab === "combo-health" ? <ComboHealthTab /> : null}
           {activeTab === "cache-health" ? <CacheHealthTab /> : null}
           {activeTab === "route-trace" ? (

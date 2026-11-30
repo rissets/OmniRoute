@@ -2108,7 +2108,9 @@
       "tierAffinity": "அடுக்குப் பொருத்தம்",
       "specificityMatch": "குறிப்பிட்ட தன்மை",
       "contextAffinity": "சூழல்",
-      "resetWindowAffinity": "மீட்டமைப்பு சாளரம்"
+      "resetWindowAffinity": "மீட்டமைப்பு சாளரம்",
+      "cacheAffinity": "Cache",
+      "sessionAvailability": "Session availability"
     },
     "comboHealthQuotaValue": "பங்கீடு {value}",
     "comboHealthLatencyValue": "தாமதம் {value}ms",
